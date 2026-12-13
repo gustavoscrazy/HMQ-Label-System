@@ -1029,7 +1029,7 @@ export default function App() {
         >
           <span className="app-brand-logo-surface w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-slate-200/80 p-0.5 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
             <img
-              src="/assets/aistudio/logo_a2dcd55e.png"
+              src="./assets/aistudio/logo_a2dcd55e.png"
               alt="Logo HMQ Label System"
               className="w-full h-full object-contain scale-110"
             />
