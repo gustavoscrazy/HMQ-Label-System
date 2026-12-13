@@ -100,7 +100,8 @@ function classifyMedicationQuickCategory(
     return 'antimicrobianos';
   }
   const controlStatus = resolveMedicationControlStatus(m);
-  if (Boolean(m.isControlled || controlStatus.isControlled)) {
+  const isLoperamida = /\bloperamida\b/i.test(m.dcbName || '');
+  if (Boolean(m.isControlled || controlStatus.isControlled) && !isLoperamida) {
     return 'psicotropicos';
   }
 
@@ -1016,17 +1017,26 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
       {/* TOP BAR CONTRACT: 3 Zones separated by gap-8 on desktop, 2-row responsive on mobile/tablet (No-Print) */}
-      <header className="no-print sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-3 gap-y-2 xl:gap-8">
-        {/* Zone 1: Single text element wordmark */}
+      <header className="no-print sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-6 py-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-3 gap-y-2 xl:gap-8">
+        {/* Zone 1: Brand logo + wordmark */}
         <a
           href="#fracionamento"
           onClick={(e) => {
             e.preventDefault();
             handleSelectCategoryTab('fracionamento');
           }}
-          className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 font-display whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-3 whitespace-nowrap shrink-0 group"
         >
-          HMQ LABEL SYSTEM
+          <span className="app-brand-logo-surface w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-slate-200/80 p-0.5 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+            <img
+              src="/assets/aistudio/logo_a2dcd55e.png"
+              alt="Logo HMQ Label System"
+              className="w-full h-full object-contain scale-110"
+            />
+          </span>
+          <span className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 font-display group-hover:text-sky-700 transition-colors">
+            HMQ LABEL SYSTEM
+          </span>
         </a>
 
         {/* Zone 2: The 4 Requested Label Type Tabs (full-width scrollable row on mobile/tablet, inline on xl+) */}
@@ -2166,8 +2176,8 @@ export default function App() {
               </aside>
 
               {/* RIGHT PANEL (4 cols): Calibrated Millimeter Preview Canvas (sticky until gallery) */}
-              <section className="lg:col-span-4 flex flex-col self-start lg:sticky lg:top-[116px] xl:top-[76px] z-20">
-                <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col lg:max-h-[calc(100vh-128px)] xl:max-h-[calc(100vh-92px)]">
+              <section className="lg:col-span-4 flex flex-col self-start lg:sticky lg:top-[128px] xl:top-[92px] z-20">
+                <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col lg:max-h-[calc(100vh-140px)] xl:max-h-[calc(100vh-104px)]">
                   {/* Standardized Card Header */}
                   <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 min-h-[48px] shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
