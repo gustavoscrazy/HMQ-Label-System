@@ -6,6 +6,7 @@
   "description": "Sistema de geração de etiquetas da farmácia do HMQ",
   "author": "Gustavo Soares",
   "type": "module",
+  "license": "MIT",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
@@ -49,10 +50,12 @@
     },
     "files": [
       "dist/**/*",
-      "main.cjs"
+      "main.cjs",
+      "build/icon.ico"
     ],
     "win": {
-      "target": "portable"
+      "target": "portable",
+      "icon": "build/icon.ico"
     }
   }
 }
