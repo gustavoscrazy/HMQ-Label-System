@@ -1,0 +1,274 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Public Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: #0F172A;
+    background-color: #F8FAFC;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  html.dark body {
+    color: #F1F5F9;
+    background-color: #0B1120;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono, .tabular-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom drafting grid background for the label canvas */
+.canvas-drafting-grid {
+  background-color: #F1F5F9;
+  background-image: 
+    linear-gradient(to right, rgba(148, 163, 184, 0.2) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.2) 1px, transparent 1px),
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 37.8px 37.8px, 37.8px 37.8px, 7.56px 7.56px, 7.56px 7.56px;
+}
+
+html.dark .canvas-drafting-grid {
+  background-color: #0F172A !important;
+  background-image: 
+    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+}
+
+.canvas-horizontal-scroll {
+  overflow-x: scroll !important;
+  scrollbar-width: auto;
+  scrollbar-color: #94A3B8 #E2E8F0;
+}
+
+html.dark .canvas-horizontal-scroll {
+  scrollbar-color: #475569 #1E293B;
+}
+
+.canvas-horizontal-scroll::-webkit-scrollbar {
+  height: 11px;
+  width: 11px;
+}
+
+.canvas-horizontal-scroll::-webkit-scrollbar-track {
+  background: #E2E8F0;
+  border-top: 1px solid #CBD5E1;
+}
+
+html.dark .canvas-horizontal-scroll::-webkit-scrollbar-track {
+  background: #1E293B;
+  border-top: 1px solid #334155;
+}
+
+.canvas-horizontal-scroll::-webkit-scrollbar-thumb {
+  background-color: #94A3B8;
+  border-radius: 6px;
+  border: 2px solid #E2E8F0;
+}
+
+html.dark .canvas-horizontal-scroll::-webkit-scrollbar-thumb {
+  background-color: #475569;
+  border: 2px solid #1E293B;
+}
+
+.canvas-horizontal-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #64748B;
+}
+
+/* Dark theme overrides for UI surfaces (excluding physical labels and print sheets) */
+@media screen {
+  html.dark ::selection {
+    background-color: #0284C7;
+    color: #FFFFFF;
+  }
+
+  html.dark .bg-\[\#F8FAFC\]:not(.physical-label-surface):not(.physical-label-surface *) {
+    background-color: #0B1120 !important;
+  }
+
+  html.dark .text-\[\#0F172A\]:not(.physical-label-surface):not(.physical-label-surface *) {
+    color: #F1F5F9 !important;
+  }
+
+  html.dark .bg-white:not(.physical-label-surface):not(.physical-label-surface *):not(.print-only-sheet):not(.print-only-sheet *) {
+    background-color: #1E293B !important;
+  }
+
+  html.dark .bg-slate-50:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .bg-slate-50\/70:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .bg-slate-50\/80:not(.physical-label-surface):not(.physical-label-surface *) {
+    background-color: #0F172A !important;
+  }
+
+  html.dark .bg-slate-100:not(.physical-label-surface):not(.physical-label-surface *) {
+    background-color: #1E293B !important;
+  }
+
+  html.dark .bg-sky-50:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .bg-sky-50\/60:not(.physical-label-surface):not(.physical-label-surface *) {
+    background-color: #0C4A6E !important;
+    border-color: #38BDF8 !important;
+    color: #FFFFFF !important;
+  }
+
+  html.dark .bg-sky-50:not(.physical-label-surface):not(.physical-label-surface *) .text-slate-900,
+  html.dark .bg-sky-50:not(.physical-label-surface):not(.physical-label-surface *) .text-slate-800,
+  html.dark .bg-sky-50:not(.physical-label-surface):not(.physical-label-surface *) .text-slate-700 {
+    color: #FFFFFF !important;
+  }
+
+  html.dark .bg-sky-50:not(.physical-label-surface):not(.physical-label-surface *) .text-slate-500,
+  html.dark .bg-sky-50:not(.physical-label-surface):not(.physical-label-surface *) .text-slate-600 {
+    color: #E0F2FE !important;
+  }
+
+  html.dark .bg-emerald-50:not(.physical-label-surface):not(.physical-label-surface *) {
+    background-color: rgba(6, 95, 70, 0.45) !important;
+    border-color: #059669 !important;
+    color: #A7F3D0 !important;
+  }
+
+  html.dark .border-slate-100:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .border-slate-200:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .border-slate-300:not(.physical-label-surface):not(.physical-label-surface *) {
+    border-color: #334155 !important;
+  }
+
+  html.dark .text-slate-900:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .text-slate-800:not(.physical-label-surface):not(.physical-label-surface *) {
+    color: #F8FAFC !important;
+  }
+
+  html.dark .text-slate-700:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .text-slate-600:not(.physical-label-surface):not(.physical-label-surface *) {
+    color: #CBD5E1 !important;
+  }
+
+  html.dark .text-slate-500:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .text-slate-400:not(.physical-label-surface):not(.physical-label-surface *) {
+    color: #94A3B8 !important;
+  }
+
+  html.dark .text-sky-700:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .text-sky-800:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .text-sky-900:not(.physical-label-surface):not(.physical-label-surface *) {
+    color: #38BDF8 !important;
+  }
+
+  html.dark .text-emerald-700:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .text-emerald-800:not(.physical-label-surface):not(.physical-label-surface *) {
+    color: #6EE7B7 !important;
+  }
+
+  /* Hover states in dark mode: prevent bright white/light-gray hover backgrounds & unreadable dark hover text */
+  html.dark .hover\:bg-slate-50:hover:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .hover\:bg-slate-50\/50:hover:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .hover\:bg-slate-100:hover:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .hover\:bg-slate-200:hover:not(.physical-label-surface):not(.physical-label-surface *) {
+    background-color: #334155 !important;
+    color: #FFFFFF !important;
+  }
+
+  html.dark .hover\:bg-sky-50:hover:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .hover\:bg-sky-100:hover:not(.physical-label-surface):not(.physical-label-surface *) {
+    background-color: #0369A1 !important;
+    border-color: #38BDF8 !important;
+    color: #FFFFFF !important;
+  }
+
+  html.dark .hover\:text-slate-900:hover:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .hover\:text-slate-800:hover:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .hover\:text-slate-700:hover:not(.physical-label-surface):not(.physical-label-surface *) {
+    color: #FFFFFF !important;
+  }
+
+  html.dark .hover\:text-sky-900:hover:not(.physical-label-surface):not(.physical-label-surface *),
+  html.dark .hover\:text-sky-800:hover:not(.physical-label-surface):not(.physical-label-surface *) {
+    color: #7DD3FC !important;
+  }
+
+  /* Ensure child text inside hovered buttons/rows remains high-contrast and legible */
+  html.dark button:hover:not(.physical-label-surface):not(.physical-label-surface *) .text-slate-900,
+  html.dark button:hover:not(.physical-label-surface):not(.physical-label-surface *) .text-slate-800,
+  html.dark button:hover:not(.physical-label-surface):not(.physical-label-surface *) .text-slate-700 {
+    color: #FFFFFF !important;
+  }
+
+  html.dark button:hover:not(.physical-label-surface):not(.physical-label-surface *) .text-slate-600,
+  html.dark button:hover:not(.physical-label-surface):not(.physical-label-surface *) .text-slate-500 {
+    color: #E2E8F0 !important;
+  }
+
+  html.dark input:not(.physical-label-surface *),
+  html.dark select:not(.physical-label-surface *),
+  html.dark textarea:not(.physical-label-surface *) {
+    background-color: #0F172A !important;
+    color: #F8FAFC !important;
+    border-color: #475569 !important;
+  }
+
+  html.dark input:focus:not(.physical-label-surface *),
+  html.dark select:focus:not(.physical-label-surface *),
+  html.dark textarea:focus:not(.physical-label-surface *) {
+    background-color: #1E293B !important;
+    color: #FFFFFF !important;
+    border-color: #38BDF8 !important;
+  }
+}
+
+/* Print-specific stylesheet for physical label output */
+@media print {
+  @page {
+    margin: 5mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: static !important;
+    width: 100% !important;
+    min-height: 98vh !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
+  }
+
+  .print-page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+}

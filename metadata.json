@@ -1,0 +1,6 @@
+{
+  "name": "MedBin Studio — Etiquetas para Bins Hospitalares e Fracionamento",
+  "description": "Sistema de criação e impressão de etiquetas para bins hospitalares, Kanban farmacêutico e fracionamento de doses unitárias (RDC 67/2007 e ISMP Brasil).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
