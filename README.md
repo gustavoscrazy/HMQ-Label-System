@@ -1,6 +1,9 @@
+
+
 # HMQ Label System
 
-Sistema desktop para gerenciamento e geração de etiquetas, desenvolvido para auxiliar na organização e identificação de produtos e materiais no ambiente farmacêutico.
+Sistema desktop para gerenciamento e geração de etiquetas, desenvolvido para auxiliar na organização e identificação de produtos e materiais no ambiente farmacêutico.<img width="512" height="512" alt="gemini-svg" src="https://github.com/user-attachments/assets/d8979bf7-13e5-4186-862c-a72d33af00ca" />
+
 
 ## Sobre o projeto
 
