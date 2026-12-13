@@ -37,7 +37,7 @@
     "autoprefixer": "^10.4.21",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"
@@ -57,5 +57,9 @@
       "target": "portable",
       "icon": "build/icon.ico"
     }
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "electron-winstaller@5.4.0": true
   }
 }
