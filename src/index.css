@@ -104,8 +104,12 @@ html.dark .canvas-horizontal-scroll::-webkit-scrollbar-thumb {
     color: #F1F5F9 !important;
   }
 
-  html.dark .bg-white:not(.physical-label-surface):not(.physical-label-surface *):not(.print-only-sheet):not(.print-only-sheet *) {
+  html.dark .bg-white:not(.physical-label-surface):not(.physical-label-surface *):not(.print-only-sheet):not(.print-only-sheet *):not(.app-brand-logo-surface) {
     background-color: #1E293B !important;
+  }
+
+  html.dark .app-brand-logo-surface {
+    background-color: #FFFFFF !important;
   }
 
   html.dark .bg-slate-50:not(.physical-label-surface):not(.physical-label-surface *),

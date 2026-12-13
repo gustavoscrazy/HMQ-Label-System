@@ -207,6 +207,7 @@ export function resolveFractionationPalette(
   if (med.isHighAlert) {
     const isHighAlertPsychotropic =
       !isMisoprostol &&
+      !isLoperamida &&
       (basePalette.id === 'azul_psicotropico' || Boolean(med.isControlled));
     return {
       ...FRACTIONATION_COLOR_PALETTES.vermelho_mav,
