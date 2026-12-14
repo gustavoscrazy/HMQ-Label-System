@@ -76,7 +76,6 @@ export interface MedicationLotOption {
 
 export interface MedicationItem {
   id: string;
-  _row?: number; // Linha correspondente na planilha do Google Sheets
   tabCategory?: WorkspaceCategoryTab; // Aba a que pertence (Fracionamento, Bins de Medicamentos, Bins de Materiais Azul, Bins de Materiais Preto)
   itemType?: 'Medicamento' | 'Material Hospitalar'; // Tipo de registro no banco de dados
   code: string; // Código Hospitalar (MV / Tasy / SAP / G-HOSP)
@@ -129,7 +128,6 @@ export interface MedicationItem {
   isAntimicrobial: boolean; // Antimicrobiano
   // Materiais adicionais mesclados na mesma etiqueta de bin
   mergedMaterials?: MergedMaterialEntry[];
-  _rawSheetData?: Record<string, unknown>; // Preserva colunas originais da planilha
 }
 
 export interface LabelRenderConfig {

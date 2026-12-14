@@ -60,17 +60,7 @@ import {
   PrintPreviewModal,
   type ResolvedPrintableLabel,
 } from './components/PrintPreviewModal';
-import { CatalogManagerView } from './components/CatalogManagerView';
 import { PrintQueueView } from './components/PrintQueueView';
-import { GoogleSheetsConfigModal } from './components/GoogleSheetsConfigModal';
-import {
-  fetchMedicationsFromGoogleSheet,
-  getSavedGoogleSheetsUrl,
-  getSavedSheetHeaders,
-  saveGoogleSheetsUrl,
-  saveMedicationToGoogleSheet,
-  saveSheetHeaders,
-} from './services/googleSheetsService';
 import {
   applySavedVariableFields,
   clearLegacySessionStorage,
@@ -215,9 +205,6 @@ export default function App() {
   const [activeView, setActiveView] = useState<TopLevelView>('fracionamento');
   const [activeCategoryTab, setActiveCategoryTab] =
     useState<WorkspaceCategoryTab>('fracionamento');
-  const [catalogSubView, setCatalogSubView] = useState<'queue' | 'catalog'>(
-    'queue'
-  );
 
   const [medications, setMedications] = useState<MedicationItem[]>(() =>
     applySavedVariableFields(INITIAL_MEDICATIONS)
@@ -286,19 +273,6 @@ export default function App() {
     );
   };
 
-  // Google Sheets Database Integration State
-  const [sheetsApiUrl, setSheetsApiUrl] = useState<string>(() =>
-    getSavedGoogleSheetsUrl()
-  );
-  const [sheetHeaders, setSheetHeaders] = useState<string[]>(() =>
-    getSavedSheetHeaders()
-  );
-  const [sheetSyncStatus, setSheetSyncStatus] = useState<
-    'idle' | 'loading' | 'saving' | 'synced' | 'error'
-  >('idle');
-  const [lastSyncError, setLastSyncError] = useState<string | null>(null);
-  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [isSheetsModalOpen, setIsSheetsModalOpen] = useState<boolean>(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState<boolean>(false);
   const [modalPrintableLabels, setModalPrintableLabels] = useState<
     ResolvedPrintableLabel[] | null
@@ -686,169 +660,6 @@ export default function App() {
     }));
   };
 
-  /**
-   * 1. Ao carregar o app, faz uma requisição GET na URL configurada para buscar e exibir
-   * os dados existentes (cada item retorna o campo `_row` indicando a linha da planilha),
-   * mantendo também todos os 154 medicamentos e doses do relatório PDF G-HOSP no catálogo.
-   */
-  const handleFetchFromGoogleSheet = async (targetUrl = sheetsApiUrl) => {
-    setSheetSyncStatus('loading');
-    setLastSyncError(null);
-    try {
-      const result = await fetchMedicationsFromGoogleSheet(targetUrl);
-      if (result.detectedHeaders.length > 0) {
-        setSheetHeaders(result.detectedHeaders);
-        saveSheetHeaders(result.detectedHeaders);
-      }
-      if (result.items.length > 0) {
-        const catalogByCode = new Map<string, MedicationItem>();
-        INITIAL_MEDICATIONS.forEach((catItem) => {
-          const codeKey = catItem.code.trim().toLowerCase();
-          if (!codeKey) return;
-          const key = `${codeKey}|${catItem.tabCategory || ''}`;
-          if (!catalogByCode.has(key)) {
-            catalogByCode.set(key, catItem);
-          }
-          if (!catalogByCode.has(codeKey)) {
-            catalogByCode.set(codeKey, catItem);
-          }
-        });
-
-        // Normaliza todos os itens da planilha para obedecer à IN nº 199/2022, remover nomes comerciais do princípio ativo e anexar knownLots do estoque
-        const normalizedSheetItems = result.items.map((item) => {
-          const cleanDcb = stripCommercialNamesFromDcb(item.dcbName);
-          const in199 = resolveAnvisaIn199TallMan(cleanDcb);
-          const itemCodeKey = item.code.trim().toLowerCase();
-          const matchedCatalog = itemCodeKey
-            ? catalogByCode.get(`${itemCodeKey}|${item.tabCategory || ''}`) ||
-              catalogByCode.get(itemCodeKey)
-            : undefined;
-          const commercial = limitCommercialNamesToThree(
-            item.commercialName ||
-              matchedCatalog?.commercialName ||
-              resolveBrazilianCommercialNames(
-                cleanDcb,
-                item.pharmaceuticalForm,
-                item.itemType
-              )
-          );
-          const isColchicina = /colchicina/i.test(cleanDcb);
-          return {
-            ...item,
-            dcbName: cleanDcb,
-            tallManName: in199.matched ? in199.tallManName : cleanDcb,
-            commercialName: commercial,
-            isLasa: in199.matched,
-            isHighAlert: isColchicina ? false : item.isHighAlert,
-            knownLots:
-              item.knownLots && item.knownLots.length > 0
-                ? item.knownLots
-                : matchedCatalog?.knownLots || [],
-          };
-        });
-        // Mescla registros já salvos na planilha (_row) com o catálogo completo do PDF G-HOSP
-        const sheetCodes = new Set(
-          normalizedSheetItems
-            .map((item) => item.code.trim().toLowerCase())
-            .filter(Boolean)
-        );
-        const sheetNamesAndDoses = new Set(
-          normalizedSheetItems.map(
-            (item) =>
-              `${item.dcbName.trim().toLowerCase()}|${item.concentration
-                .trim()
-                .toLowerCase()}`
-          )
-        );
-        const missingFromSheet = INITIAL_MEDICATIONS.filter((catItem) => {
-          const codeKey = catItem.code.trim().toLowerCase();
-          const nameDoseKey = `${catItem.dcbName
-            .trim()
-            .toLowerCase()}|${catItem.concentration.trim().toLowerCase()}`;
-          return (
-            (!codeKey || !sheetCodes.has(codeKey)) &&
-            !sheetNamesAndDoses.has(nameDoseKey)
-          );
-        });
-        const merged = applySavedVariableFields([
-          ...normalizedSheetItems,
-          ...missingFromSheet,
-        ]);
-        setMedications(merged);
-        setActiveMedId((prevId) =>
-          merged.some((m) => m.id === prevId) ? prevId : merged[0].id
-        );
-        showToast(
-          `${normalizedSheetItems.length} registro(s) da planilha + catálogo G-HOSP (${merged.length} itens no total).`
-        );
-      } else {
-        showToast(
-          `Catálogo G-HOSP carregado (${INITIAL_MEDICATIONS.length} itens). Planilha pronta para sincronização.`
-        );
-      }
-      setSheetSyncStatus('synced');
-      setLastSyncedAt(new Date().toLocaleTimeString('pt-BR'));
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Erro ao buscar dados da planilha Google Sheets.';
-      setSheetSyncStatus('error');
-      setLastSyncError(msg);
-    }
-  };
-
-  useEffect(() => {
-    handleFetchFromGoogleSheet(sheetsApiUrl);
-  }, []);
-
-  /**
-   * Sincroniza todos os medicamentos e materiais do catálogo com a planilha Google Sheets.
-   */
-  const handleSyncAllToGoogleSheet = async () => {
-    setSheetSyncStatus('saving');
-    setLastSyncError(null);
-    let successCount = 0;
-    try {
-      for (const item of medications) {
-        const res = await saveMedicationToGoogleSheet(
-          sheetsApiUrl,
-          item,
-          sheetHeaders
-        );
-        if (typeof res.row === 'number') {
-          setMedications((prev) =>
-            prev.map((m) => (m.id === item.id ? { ...m, _row: res.row } : m))
-          );
-        }
-        successCount++;
-      }
-      try {
-        const refreshed = await fetchMedicationsFromGoogleSheet(sheetsApiUrl);
-        if (refreshed.items.length > 0) {
-          setMedications(refreshed.items);
-        }
-      } catch {
-        // ignore
-      }
-      setSheetSyncStatus('synced');
-      setLastSyncedAt(new Date().toLocaleTimeString('pt-BR'));
-      showToast(
-        `${successCount} registro(s) salvos na planilha Google Sheets com sucesso!`
-      );
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Erro ao sincronizar registros com a planilha.';
-      setSheetSyncStatus('error');
-      setLastSyncError(msg);
-      showToast(
-        'Falha ao enviar todos os registros. Verifique a configuração da URL.'
-      );
-    }
-  };
-
   const updateConfig = (partial: Partial<LabelRenderConfig>) => {
     setConfig((prev) => ({ ...prev, ...partial }));
   };
@@ -904,37 +715,6 @@ export default function App() {
     );
   };
 
-  const handleDeleteMedication = (id: string) => {
-    setMedications((prev) => {
-      const next = prev.filter((m) => m.id !== id);
-      if (activeMedId === id && next.length > 0) {
-        setActiveMedId(next[0].id);
-      }
-      return next;
-    });
-  };
-
-  const handleBatchAddToQueue = (
-    meds: MedicationItem[],
-    templateId: BinTemplateId,
-    quantityEach: number,
-    kanbanPair: boolean
-  ) => {
-    const newQueueItems: PrintQueueItem[] = meds.map((m, idx) => ({
-      id: `q-batch-${Date.now()}-${idx}`,
-      medication: { ...m },
-      templateId,
-      customWidthMm: config.customWidthMm,
-      customHeightMm: config.customHeightMm,
-      quantity: quantityEach,
-      generateKanbanPair: kanbanPair,
-    }));
-    setPrintQueue((prev) => [...prev, ...newQueueItems]);
-    showToast(
-      `${meds.length} item(ns) enviado(s) para a Fila de Impressão.`
-    );
-  };
-
   const handleTriggerPrint = () => {
     setIsPrintModalOpen(true);
   };
@@ -948,13 +728,6 @@ export default function App() {
         0
       ),
     [printQueue]
-  );
-
-  const syncedRowsCount = useMemo(
-    () =>
-      medications.filter((m) => typeof m._row === 'number' && m._row >= 2)
-        .length,
-    [medications]
   );
 
   // Build printable labels lazily only while the print modal is open
@@ -1015,7 +788,7 @@ export default function App() {
   }, [isPrintModalOpen, printQueue, effectiveActiveMedication, config]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+    <div className="app-print-root min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
       {/* TOP BAR CONTRACT: 3 Zones separated by gap-8 on desktop, 2-row responsive on mobile/tablet (No-Print) */}
       <header className="no-print sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-6 py-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-3 gap-y-2 xl:gap-8">
         {/* Zone 1: Brand logo + wordmark */}
@@ -1093,16 +866,15 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              if (activeView === 'catalog_queue' && catalogSubView === 'queue') {
+              if (activeView === 'catalog_queue') {
                 setActiveView(activeCategoryTab);
               } else {
-                setCatalogSubView('queue');
                 setActiveView('catalog_queue');
               }
             }}
             title="Abrir e editar itens da fila de impressão"
             className={`px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-              activeView === 'catalog_queue' && catalogSubView === 'queue'
+              activeView === 'catalog_queue'
                 ? 'bg-sky-50 border-sky-600 text-sky-900'
                 : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
             }`}
@@ -1132,32 +904,6 @@ export default function App() {
           <Check className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
-      )}
-
-      {/* Google Sheets Database Configuration Modal */}
-      {isSheetsModalOpen && (
-        <GoogleSheetsConfigModal
-          isOpen={isSheetsModalOpen}
-          onClose={() => setIsSheetsModalOpen(false)}
-          apiUrl={sheetsApiUrl}
-          onSaveApiUrl={(newUrl) => {
-            setSheetsApiUrl(newUrl);
-            saveGoogleSheetsUrl(newUrl);
-            handleFetchFromGoogleSheet(newUrl);
-          }}
-          sheetHeaders={sheetHeaders}
-          onSaveSheetHeaders={(headers) => {
-            setSheetHeaders(headers);
-            saveSheetHeaders(headers);
-          }}
-          syncStatus={sheetSyncStatus}
-          lastSyncError={lastSyncError}
-          lastSyncedAt={lastSyncedAt}
-          onFetchFromSheet={() => handleFetchFromGoogleSheet(sheetsApiUrl)}
-          onSyncAllToSheet={handleSyncAllToGoogleSheet}
-          totalMedicationsCount={medications.length}
-          syncedRowsCount={syncedRowsCount}
-        />
       )}
 
       {/* Print Preview, 1:1 mm PDF Export & Direct Print Modal */}
@@ -1808,20 +1554,6 @@ export default function App() {
                               })
                             }
                             className="w-full h-8 px-2.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-md text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-600 transition-colors"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                            EAN / GTIN
-                          </label>
-                          <input
-                            type="text"
-                            value={activeMedication.ean}
-                            onChange={(e) =>
-                              updateActiveMedication({ ean: e.target.value })
-                            }
-                            className="w-full h-8 px-2.5 text-xs font-mono bg-slate-50 border border-slate-300 rounded-md text-slate-900 tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-600 transition-colors"
                           />
                         </div>
 
@@ -2608,128 +2340,67 @@ export default function App() {
             </section>
           </div>
         ) : (
-          /* FILA DE IMPRESSÃO & CATÁLOGO GERAL GOOGLE SHEETS */
+          /* FILA DE IMPRESSÃO */
           <div className="space-y-4">
-            <div className="flex items-center gap-2 bg-white border border-slate-200 p-2 rounded-lg w-fit">
-              <button
-                type="button"
-                onClick={() => setCatalogSubView('queue')}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded transition-colors ${
-                  catalogSubView === 'queue'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Fila de Impressão ({totalPhysicalLabelsInQueue} etiquetas)
-              </button>
-              <button
-                type="button"
-                onClick={() => setCatalogSubView('catalog')}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded transition-colors ${
-                  catalogSubView === 'catalog'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Banco de Dados Google Sheets ({medications.length} registros)
-              </button>
-            </div>
-
-            {catalogSubView === 'queue' ? (
-              <PrintQueueView
-                queue={printQueue}
-                config={config}
-                onUpdateConfig={updateConfig}
-                onUpdateQueueItem={(id, partial) =>
-                  setPrintQueue((prev) =>
-                    prev.map((item) =>
-                      item.id === id ? { ...item, ...partial } : item
-                    )
+            <PrintQueueView
+              queue={printQueue}
+              config={config}
+              onUpdateConfig={updateConfig}
+              onUpdateQueueItem={(id, partial) =>
+                setPrintQueue((prev) =>
+                  prev.map((item) =>
+                    item.id === id ? { ...item, ...partial } : item
                   )
-                }
-                onRemoveQueueItem={(id) =>
-                  setPrintQueue((prev) =>
-                    prev.filter((item) => item.id !== id)
-                  )
-                }
-                onClearQueue={() => setPrintQueue([])}
-                onTriggerPrint={handleTriggerPrint}
-                onAddSampleBatch={() => {
-                  setPrintQueue([
-                    {
-                      id: `q-sample-1-${Date.now()}`,
-                      medication: medications[0],
-                      templateId: 'frac_padrao',
-                      customWidthMm: 57,
-                      customHeightMm: 57,
-                      quantity: 2,
-                      generateKanbanPair: false,
-                    },
-                    {
-                      id: `q-sample-2-${Date.now()}`,
-                      medication: medications[5] || medications[0],
-                      templateId: 'bin_med_70x20',
-                      customWidthMm: 70,
-                      customHeightMm: 20,
-                      quantity: 1,
-                      generateKanbanPair: false,
-                    },
-                    {
-                      id: `q-sample-3-${Date.now()}`,
-                      medication: medications[10] || medications[0],
-                      templateId: 'bin_azul_medio',
-                      customWidthMm: 74,
-                      customHeightMm: 25,
-                      quantity: 1,
-                      generateKanbanPair: false,
-                    },
-                    {
-                      id: `q-sample-4-${Date.now()}`,
-                      medication: medications[14] || medications[0],
-                      templateId: 'bin_preto_medio',
-                      customWidthMm: 111,
-                      customHeightMm: 25,
-                      quantity: 1,
-                      generateKanbanPair: false,
-                    },
-                  ]);
-                }}
-              />
-            ) : (
-              <CatalogManagerView
-                medications={medications}
-                activeMedicationId={activeMedication.id}
-                currentTemplateId={config.templateId}
-                onSelectMedication={(med) => {
-                  setActiveMedId(med.id);
-                  handleSelectCategoryTab(med.tabCategory || 'fracionamento');
-                }}
-                onDeleteMedication={handleDeleteMedication}
-                onBatchAddToQueue={handleBatchAddToQueue}
-                onImportMedications={async (imported) => {
-                  setMedications((prev) => [...imported, ...prev]);
-                  if (imported.length > 0) setActiveMedId(imported[0].id);
-                  for (const item of imported) {
-                    try {
-                      await saveMedicationToGoogleSheet(
-                        sheetsApiUrl,
-                        item,
-                        sheetHeaders,
-                        'add'
-                      );
-                    } catch {
-                      // ignore individual error during batch import
-                    }
-                  }
-                  handleFetchFromGoogleSheet(sheetsApiUrl);
-                }}
-                onFetchFromSheet={() =>
-                  handleFetchFromGoogleSheet(sheetsApiUrl)
-                }
-                onOpenSheetsConfig={() => setIsSheetsModalOpen(true)}
-                sheetSyncStatus={sheetSyncStatus}
-              />
-            )}
+                )
+              }
+              onRemoveQueueItem={(id) =>
+                setPrintQueue((prev) =>
+                  prev.filter((item) => item.id !== id)
+                )
+              }
+              onClearQueue={() => setPrintQueue([])}
+              onTriggerPrint={handleTriggerPrint}
+              onAddSampleBatch={() => {
+                setPrintQueue([
+                  {
+                    id: `q-sample-1-${Date.now()}`,
+                    medication: medications[0],
+                    templateId: 'frac_padrao',
+                    customWidthMm: 57,
+                    customHeightMm: 57,
+                    quantity: 2,
+                    generateKanbanPair: false,
+                  },
+                  {
+                    id: `q-sample-2-${Date.now()}`,
+                    medication: medications[5] || medications[0],
+                    templateId: 'bin_med_70x20',
+                    customWidthMm: 70,
+                    customHeightMm: 20,
+                    quantity: 1,
+                    generateKanbanPair: false,
+                  },
+                  {
+                    id: `q-sample-3-${Date.now()}`,
+                    medication: medications[10] || medications[0],
+                    templateId: 'bin_azul_medio',
+                    customWidthMm: 74,
+                    customHeightMm: 25,
+                    quantity: 1,
+                    generateKanbanPair: false,
+                  },
+                  {
+                    id: `q-sample-4-${Date.now()}`,
+                    medication: medications[14] || medications[0],
+                    templateId: 'bin_preto_medio',
+                    customWidthMm: 111,
+                    customHeightMm: 25,
+                    quantity: 1,
+                    generateKanbanPair: false,
+                  },
+                ]);
+              }}
+            />
           </div>
         )}
       </main>
@@ -2740,12 +2411,12 @@ export default function App() {
           <div
             className={`w-full flex ${
               config.printMediaMode === 'a4_sheet'
-                ? 'flex-row flex-wrap items-center justify-center content-center'
-                : 'flex-col items-center justify-center'
+                ? 'flex-row flex-wrap items-start justify-center content-start'
+                : 'flex-col items-center justify-start'
             }`}
             style={{
               gap: '0.6mm',
-              padding: `${config.sheetMarginMm}mm`,
+              padding: 0,
             }}
           >
             {(modalPrintableLabels && modalPrintableLabels.length > 0

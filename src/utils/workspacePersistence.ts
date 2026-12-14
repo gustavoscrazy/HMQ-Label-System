@@ -8,6 +8,8 @@ const LEGACY_PERSISTENCE_KEYS = [
   'hmq_deleted_med_ids_v1',
   'hmq_print_queue_v1',
   'hmq_workspace_state_v1',
+  'medbin_google_sheets_api_url_v1',
+  'medbin_google_sheets_headers_v1',
 ] as const;
 
 const REMOVED_MEDICATION_CODES = new Set<string>(['1616']);
