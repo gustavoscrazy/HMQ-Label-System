@@ -2,7 +2,7 @@
   "name": "react-example",
   "main": "main.cjs",
   "private": true,
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Sistema de geração de etiquetas da farmácia do HMQ",
   "author": "Gustavo Soares",
   "type": "module",
@@ -52,8 +52,7 @@
     "files": [
       "dist/**/*",
       "main.cjs",
-      "preload.cjs",
-      "build/icon.ico"
+      "preload.cjs"
     ],
     "publish": [
       {
@@ -72,7 +71,7 @@
           "arch": ["x64"]
         }
       ],
-      "icon": "build/icon.ico"
+      "icon": "public/assets/images/icon.ico"
     },
     "nsis": {
       "oneClick": false,

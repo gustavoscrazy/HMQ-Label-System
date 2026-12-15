@@ -51,7 +51,7 @@ export function formatBrDate(isoOrStr: string): string {
 }
 
 export const MAV_HIGH_ALERT_SIGN_SRC =
-  './assets/aistudio/steptodown.com406836_c2452eb9.jpg';
+  './assets/images/mav-alert.jpg';
 
 export const MavHighAlertSignIcon: React.FC<{
   className?: string;

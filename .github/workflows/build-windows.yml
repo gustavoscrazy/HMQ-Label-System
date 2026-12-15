@@ -57,12 +57,30 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_OWNER: ${{ github.repository_owner }}
+          GH_REPO: ${{ github.event.repository.name }}
         run: |
-          npx electron-builder --win --publish never \
-            -c.publish.provider=github \
-            -c.publish.owner="${{ github.repository_owner }}" \
-            -c.publish.repo="${{ github.event.repository.name }}" \
-            -c.publish.releaseType=release
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const owner = process.env.GH_OWNER;
+            const repo = process.env.GH_REPO;
+            pkg.repository = {
+              type: "git",
+              url: `https://github.com/${owner}/${repo}.git`
+            };
+            pkg.build = pkg.build || {};
+            pkg.build.publish = [
+              {
+                provider: "github",
+                owner,
+                repo,
+                releaseType: "release"
+              }
+            ];
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+          '
+          npx electron-builder --win --publish never
 
       - name: Publish release with auto-update artifacts
         uses: softprops/action-gh-release@v2

@@ -25,6 +25,8 @@ import {
   Moon,
   Monitor,
   X,
+  RefreshCw,
+  Download,
 } from 'lucide-react';
 import {
   BinTemplateId,
@@ -231,40 +233,176 @@ export default function App() {
   const [mergeSearchQuery, setMergeSearchQuery] = useState<string>('');
   const [isMergeDropdownOpen, setIsMergeDropdownOpen] = useState<boolean>(false);
   const mergeBoxRef = useRef<HTMLDivElement | null>(null);
+  const [appVersion, setAppVersion] = useState<string>(
+    typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.0.8'
+  );
   const [desktopUpdateState, setDesktopUpdateState] = useState<{
-    status: 'idle' | 'downloading' | 'downloaded';
+    status:
+      | 'idle'
+      | 'checking'
+      | 'downloading'
+      | 'downloaded'
+      | 'installing'
+      | 'error';
     version?: string;
     percent?: number;
+    transferred?: number;
+    total?: number;
+    message?: string;
+    manual?: boolean;
+    autoInstallSeconds?: number | null;
   }>({ status: 'idle' });
 
   useEffect(() => {
     const bridge = window.hmqUpdater;
     if (!bridge) return;
+
+    bridge
+      .getVersion()
+      .then((ver) => {
+        if (ver) setAppVersion(ver);
+      })
+      .catch(() => {
+        // ignore version read error
+      });
+
     const unsubscribe = bridge.onStatus((payload) => {
-      if (payload.status === 'downloading') {
+      if (payload.currentVersion) {
+        setAppVersion(payload.currentVersion);
+      }
+
+      if (payload.status === 'checking') {
         setDesktopUpdateState((prev) => ({
-          status: 'downloading',
-          version: payload.version || prev.version,
-          percent: payload.percent ?? prev.percent ?? 0,
+          status: 'checking',
+          version: prev.version,
+          manual: Boolean(payload.manual),
         }));
       } else if (payload.status === 'available') {
         setDesktopUpdateState({
           status: 'downloading',
           version: payload.version,
           percent: 0,
+          manual: Boolean(payload.manual),
         });
+      } else if (payload.status === 'downloading') {
+        setDesktopUpdateState((prev) => ({
+          status: 'downloading',
+          version: payload.version || prev.version,
+          percent: payload.percent ?? prev.percent ?? 0,
+          transferred: payload.transferred ?? prev.transferred,
+          total: payload.total ?? prev.total,
+          manual: payload.manual ?? prev.manual,
+        }));
       } else if (payload.status === 'downloaded') {
-        setDesktopUpdateState({
-          status: 'downloaded',
-          version: payload.version,
-          percent: 100,
+        setDesktopUpdateState((prev) => {
+          const isManual = Boolean(payload.manual ?? prev.manual);
+          return {
+            status: 'downloaded',
+            version: payload.version || prev.version,
+            percent: 100,
+            manual: isManual,
+            autoInstallSeconds: isManual ? 3 : null,
+          };
         });
-      } else if (payload.status === 'not-available' || payload.status === 'error') {
+      } else if (payload.status === 'installing') {
+        setDesktopUpdateState((prev) => ({
+          status: 'installing',
+          version: payload.version || prev.version,
+          percent: 100,
+        }));
+      } else if (payload.status === 'not-available') {
         setDesktopUpdateState({ status: 'idle' });
+        if (payload.manual) {
+          const msg = `Você já está na versão mais recente (v${payload.version || payload.currentVersion || appVersion}).`;
+          setToastMessage(msg);
+          window.setTimeout(() => {
+            setToastMessage((prev) => (prev === msg ? null : prev));
+          }, 3800);
+        }
+      } else if (payload.status === 'error') {
+        if (payload.manual) {
+          setDesktopUpdateState({
+            status: 'error',
+            message:
+              payload.message ||
+              'Erro ao verificar atualizações no GitHub Releases.',
+            manual: true,
+          });
+        } else {
+          setDesktopUpdateState({ status: 'idle' });
+        }
       }
     });
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (
+      desktopUpdateState.status !== 'downloaded' ||
+      desktopUpdateState.autoInstallSeconds == null
+    ) {
+      return;
+    }
+
+    if (desktopUpdateState.autoInstallSeconds <= 0) {
+      window.hmqUpdater?.installUpdate();
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setDesktopUpdateState((prev) => {
+        if (prev.status !== 'downloaded' || prev.autoInstallSeconds == null) {
+          return prev;
+        }
+        return {
+          ...prev,
+          autoInstallSeconds: prev.autoInstallSeconds - 1,
+        };
+      });
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [desktopUpdateState.status, desktopUpdateState.autoInstallSeconds]);
+
+  const handleCheckForUpdates = async () => {
+    const bridge = window.hmqUpdater;
+    if (!bridge) {
+      showToast(
+        `Versão atual v${appVersion}. A atualização automática via GitHub Releases funciona no aplicativo desktop (.exe).`
+      );
+      return;
+    }
+
+    if (desktopUpdateState.status === 'downloaded') {
+      await bridge.installUpdate();
+      return;
+    }
+
+    if (
+      desktopUpdateState.status === 'checking' ||
+      desktopUpdateState.status === 'downloading' ||
+      desktopUpdateState.status === 'installing'
+    ) {
+      return;
+    }
+
+    setDesktopUpdateState({ status: 'checking', manual: true });
+    try {
+      const result = await bridge.checkForUpdates({ manual: true });
+      if (result?.skipped) {
+        setDesktopUpdateState({ status: 'idle' });
+        showToast(
+          `Versão v${result.version || appVersion} em modo desenvolvimento. Use o executável compilado (.exe) para baixar atualizações do GitHub Releases.`
+        );
+      }
+    } catch {
+      setDesktopUpdateState({
+        status: 'error',
+        message: 'Não foi possível consultar o GitHub Releases.',
+        manual: true,
+      });
+    }
+  };
 
   const [themeMode, setThemeMode] = useState<'system' | 'light' | 'dark'>(() => {
     try {
@@ -836,7 +974,7 @@ export default function App() {
         >
           <span className="app-brand-logo-surface w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white border border-slate-200/80 p-0.5 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
             <img
-              src="./assets/aistudio/logo_a2dcd55e.png"
+              src="./assets/images/logo.png"
               alt="Logo HMQ Label System"
               className="w-full h-full object-contain scale-110"
             />
@@ -871,8 +1009,62 @@ export default function App() {
           })}
         </nav>
 
-        {/* Zone 3: Theme Switcher + Edit Queue + Primary Print Action */}
+        {/* Zone 3: Check Update + Theme Switcher + Edit Queue + Primary Print Action */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleCheckForUpdates}
+            disabled={
+              desktopUpdateState.status === 'checking' ||
+              desktopUpdateState.status === 'downloading' ||
+              desktopUpdateState.status === 'installing'
+            }
+            title={
+              desktopUpdateState.status === 'downloaded'
+                ? `Instalar atualização v${desktopUpdateState.version || ''} e substituir versão anterior`
+                : `Verificar se há atualização no GitHub Releases (versão atual v${appVersion})`
+            }
+            className={`px-2 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-75 ${
+              desktopUpdateState.status === 'downloaded'
+                ? 'bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700'
+                : desktopUpdateState.status === 'downloading'
+                  ? 'bg-sky-50 border-sky-400 text-sky-900'
+                  : 'text-slate-700 bg-white border-slate-300 hover:bg-slate-100'
+            }`}
+          >
+            {desktopUpdateState.status === 'checking' ? (
+              <>
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-sky-700" />
+                <span className="hidden sm:inline">Verificando...</span>
+              </>
+            ) : desktopUpdateState.status === 'downloading' ? (
+              <>
+                <Download className="w-3.5 h-3.5 text-sky-700" />
+                <span className="hidden sm:inline font-mono tabular-nums">
+                  Baixando {desktopUpdateState.percent ?? 0}%
+                </span>
+              </>
+            ) : desktopUpdateState.status === 'downloaded' ? (
+              <>
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">
+                  Atualizar{desktopUpdateState.version ? ` v${desktopUpdateState.version}` : ''}
+                </span>
+              </>
+            ) : desktopUpdateState.status === 'installing' ? (
+              <>
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-sky-700" />
+                <span className="hidden sm:inline">Substituindo...</span>
+              </>
+            ) : (
+              <>
+                <RefreshCw className="w-3.5 h-3.5 text-sky-700" />
+                <span className="hidden md:inline">Verificar atualização</span>
+                <span className="hidden sm:inline md:hidden">Atualizar</span>
+              </>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={handleCycleThemeMode}
@@ -941,42 +1133,128 @@ export default function App() {
       )}
 
       {/* Desktop Auto-Update Banner (Electron / GitHub Releases) */}
-      {desktopUpdateState.status !== 'idle' && (
-        <div className="no-print fixed bottom-5 left-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-sky-500/40 flex items-center gap-3 text-xs">
-          <div className="min-w-0 flex-1">
-            {desktopUpdateState.status === 'downloading' ? (
-              <p className="font-semibold">
-                Baixando atualização
-                {desktopUpdateState.version ? ` v${desktopUpdateState.version}` : ''}
-                {typeof desktopUpdateState.percent === 'number'
-                  ? ` (${desktopUpdateState.percent}%)`
-                  : '...'}
-              </p>
-            ) : (
-              <p className="font-semibold">
-                Atualização
-                {desktopUpdateState.version ? ` v${desktopUpdateState.version}` : ''}{' '}
-                pronta para instalar.
-              </p>
+      {(desktopUpdateState.status === 'downloading' ||
+        desktopUpdateState.status === 'downloaded' ||
+        desktopUpdateState.status === 'installing' ||
+        desktopUpdateState.status === 'error') && (
+        <div className="no-print fixed bottom-5 left-5 z-50 w-[340px] max-w-[calc(100vw-2.5rem)] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-sky-500/40 space-y-2.5 text-xs">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1 space-y-1">
+              {desktopUpdateState.status === 'downloading' && (
+                <>
+                  <p className="font-semibold flex items-center gap-1.5">
+                    <Download className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                    <span>
+                      Baixando atualização
+                      {desktopUpdateState.version
+                        ? ` v${desktopUpdateState.version}`
+                        : ''}
+                    </span>
+                  </p>
+                  <div className="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-sky-400 transition-all duration-200"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, desktopUpdateState.percent ?? 0))}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-300 font-mono tabular-nums">
+                    {desktopUpdateState.percent ?? 0}%
+                    {desktopUpdateState.total && desktopUpdateState.total > 0
+                      ? ` • ${((desktopUpdateState.transferred || 0) / (1024 * 1024)).toFixed(1)} MB / ${(desktopUpdateState.total / (1024 * 1024)).toFixed(1)} MB`
+                      : ''}
+                  </p>
+                </>
+              )}
+
+              {desktopUpdateState.status === 'downloaded' && (
+                <>
+                  <p className="font-semibold text-emerald-300">
+                    Atualização
+                    {desktopUpdateState.version
+                      ? ` v${desktopUpdateState.version}`
+                      : ''}{' '}
+                    baixada!
+                  </p>
+                  <p className="text-[11px] text-slate-300">
+                    {desktopUpdateState.autoInstallSeconds != null
+                      ? `Substituindo a versão anterior automaticamente em ${desktopUpdateState.autoInstallSeconds}s...`
+                      : 'Clique abaixo para substituir a versão anterior e reabrir o aplicativo.'}
+                  </p>
+                </>
+              )}
+
+              {desktopUpdateState.status === 'installing' && (
+                <p className="font-semibold flex items-center gap-2 text-sky-300">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  <span>Substituindo a versão anterior e reiniciando...</span>
+                </p>
+              )}
+
+              {desktopUpdateState.status === 'error' && (
+                <>
+                  <p className="font-semibold text-amber-300">
+                    Não foi possível atualizar
+                  </p>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    {desktopUpdateState.message ||
+                      'Erro ao consultar o GitHub Releases.'}
+                  </p>
+                </>
+              )}
+            </div>
+
+            {desktopUpdateState.status !== 'installing' && (
+              <button
+                type="button"
+                onClick={() => setDesktopUpdateState({ status: 'idle' })}
+                className="p-1 text-slate-400 hover:text-white rounded transition-colors shrink-0"
+                title="Fechar aviso"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             )}
           </div>
+
           {desktopUpdateState.status === 'downloaded' && (
-            <button
-              type="button"
-              onClick={() => window.hmqUpdater?.installUpdate()}
-              className="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white font-bold whitespace-nowrap transition-colors"
-            >
-              Reiniciar e Atualizar
-            </button>
+            <div className="flex items-center justify-end gap-2">
+              {desktopUpdateState.autoInstallSeconds != null && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDesktopUpdateState((prev) => ({
+                      ...prev,
+                      autoInstallSeconds: null,
+                    }))
+                  }
+                  className="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition-colors"
+                >
+                  Depois
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => window.hmqUpdater?.installUpdate()}
+                className="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white font-bold whitespace-nowrap transition-colors"
+              >
+                Substituir agora
+              </button>
+            </div>
           )}
-          <button
-            type="button"
-            onClick={() => setDesktopUpdateState({ status: 'idle' })}
-            className="p-1 text-slate-400 hover:text-white rounded transition-colors shrink-0"
-            title="Fechar aviso"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+
+          {desktopUpdateState.status === 'error' && (
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={handleCheckForUpdates}
+                className="px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-white font-semibold transition-colors flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>Tentar novamente</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
