@@ -7,5 +7,4 @@ coverage/
 !.env.example
 release/
 public/assets/aistudio/
-# Build files
 /build/
