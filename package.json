@@ -2,7 +2,7 @@
   "name": "react-example",
   "main": "main.cjs",
   "private": true,
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Sistema de geração de etiquetas da farmácia do HMQ",
   "author": "Gustavo Soares",
   "type": "module",
