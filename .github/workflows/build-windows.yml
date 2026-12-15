@@ -1,7 +1,12 @@
-name: Build HMQ Label System
+name: Build & Release HMQ Label System
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão da release (ex: 1.0.5 — deixe em branco para usar a versão do package.json)"
+        required: false
+        default: ""
   push:
     tags:
       - "v*"
@@ -26,15 +31,47 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Electron application
-        run: npm run electron:build
+      - name: Resolve release version and tag
+        id: release_meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+          elif [[ -n "${{ github.event.inputs.version }}" ]]; then
+            RAW_VERSION="${{ github.event.inputs.version }}"
+            VERSION="${RAW_VERSION#v}"
+            TAG="v${VERSION}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+            TAG="v${VERSION}"
+          fi
+          npm version "${VERSION}" --no-git-tag-version --allow-same-version
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Publish executable
+      - name: Build web assets
+        run: npm run build
+
+      - name: Build Windows installer & portable with auto-update metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npx electron-builder --win --publish never \
+            -c.publish.provider=github \
+            -c.publish.owner="${{ github.repository_owner }}" \
+            -c.publish.repo="${{ github.event.repository.name }}" \
+            -c.publish.releaseType=release
+
+      - name: Publish release with auto-update artifacts
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: HMQ Label System ${{ github.ref_name }}
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          name: HMQ Label System ${{ steps.release_meta.outputs.tag }}
           files: |
             release/*.exe
+            release/*.blockmap
+            release/latest.yml
           generate_release_notes: true
           fail_on_unmatched_files: true

@@ -231,6 +231,40 @@ export default function App() {
   const [mergeSearchQuery, setMergeSearchQuery] = useState<string>('');
   const [isMergeDropdownOpen, setIsMergeDropdownOpen] = useState<boolean>(false);
   const mergeBoxRef = useRef<HTMLDivElement | null>(null);
+  const [desktopUpdateState, setDesktopUpdateState] = useState<{
+    status: 'idle' | 'downloading' | 'downloaded';
+    version?: string;
+    percent?: number;
+  }>({ status: 'idle' });
+
+  useEffect(() => {
+    const bridge = window.hmqUpdater;
+    if (!bridge) return;
+    const unsubscribe = bridge.onStatus((payload) => {
+      if (payload.status === 'downloading') {
+        setDesktopUpdateState((prev) => ({
+          status: 'downloading',
+          version: payload.version || prev.version,
+          percent: payload.percent ?? prev.percent ?? 0,
+        }));
+      } else if (payload.status === 'available') {
+        setDesktopUpdateState({
+          status: 'downloading',
+          version: payload.version,
+          percent: 0,
+        });
+      } else if (payload.status === 'downloaded') {
+        setDesktopUpdateState({
+          status: 'downloaded',
+          version: payload.version,
+          percent: 100,
+        });
+      } else if (payload.status === 'not-available' || payload.status === 'error') {
+        setDesktopUpdateState({ status: 'idle' });
+      }
+    });
+    return unsubscribe;
+  }, []);
 
   const [themeMode, setThemeMode] = useState<'system' | 'light' | 'dark'>(() => {
     try {
@@ -903,6 +937,46 @@ export default function App() {
         <div className="no-print fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-lg shadow-lg border border-slate-700 flex items-center gap-2 text-xs font-medium">
           <Check className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Desktop Auto-Update Banner (Electron / GitHub Releases) */}
+      {desktopUpdateState.status !== 'idle' && (
+        <div className="no-print fixed bottom-5 left-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-sky-500/40 flex items-center gap-3 text-xs">
+          <div className="min-w-0 flex-1">
+            {desktopUpdateState.status === 'downloading' ? (
+              <p className="font-semibold">
+                Baixando atualização
+                {desktopUpdateState.version ? ` v${desktopUpdateState.version}` : ''}
+                {typeof desktopUpdateState.percent === 'number'
+                  ? ` (${desktopUpdateState.percent}%)`
+                  : '...'}
+              </p>
+            ) : (
+              <p className="font-semibold">
+                Atualização
+                {desktopUpdateState.version ? ` v${desktopUpdateState.version}` : ''}{' '}
+                pronta para instalar.
+              </p>
+            )}
+          </div>
+          {desktopUpdateState.status === 'downloaded' && (
+            <button
+              type="button"
+              onClick={() => window.hmqUpdater?.installUpdate()}
+              className="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white font-bold whitespace-nowrap transition-colors"
+            >
+              Reiniciar e Atualizar
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setDesktopUpdateState({ status: 'idle' })}
+            className="p-1 text-slate-400 hover:text-white rounded transition-colors shrink-0"
+            title="Fechar aviso"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 

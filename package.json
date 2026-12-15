@@ -2,7 +2,7 @@
   "name": "react-example",
   "main": "main.cjs",
   "private": true,
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Sistema de geração de etiquetas da farmácia do HMQ",
   "author": "Gustavo Soares",
   "type": "module",
@@ -20,6 +20,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.11",
     "express": "^4.21.2",
     "html-to-image": "^1.11.13",
     "jspdf": "^4.2.1",
@@ -51,11 +52,33 @@
     "files": [
       "dist/**/*",
       "main.cjs",
+      "preload.cjs",
       "build/icon.ico"
     ],
+    "publish": [
+      {
+        "provider": "github",
+        "releaseType": "release"
+      }
+    ],
     "win": {
-      "target": "portable",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
       "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   },
   "allowScripts": {
