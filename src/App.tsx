@@ -56,6 +56,7 @@ import {
 import {
   HospitalLabelRenderer,
   MavHighAlertSignIcon,
+  ScientificNameText,
   formatBrDate,
 } from './components/HospitalLabelRenderer';
 import {
@@ -234,7 +235,7 @@ export default function App() {
   const [isMergeDropdownOpen, setIsMergeDropdownOpen] = useState<boolean>(false);
   const mergeBoxRef = useRef<HTMLDivElement | null>(null);
   const [appVersion, setAppVersion] = useState<string>(
-    typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.0.8'
+    typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.0.9'
   );
   const [desktopUpdateState, setDesktopUpdateState] = useState<{
     status:
@@ -1387,7 +1388,7 @@ export default function App() {
                                 )}
                                 <span className="truncate">
                                   {m.code ? `${m.code}: ` : ''}
-                                  {m.dcbName}
+                                  <ScientificNameText text={m.dcbName} />
                                 </span>
                                 {itemControl.isControlled &&
                                   itemControl.listCode && (
@@ -2629,7 +2630,7 @@ export default function App() {
                         <div className="min-w-0">
                           <div className="text-xs font-bold text-slate-900 truncate">
                             {med.code ? `${med.code}: ` : ''}
-                            {med.dcbName}
+                            <ScientificNameText text={med.dcbName} />
                             {med.concentration ? ` — ${med.concentration}` : ''}
                           </div>
                         </div>

@@ -134,8 +134,11 @@ function toTitleCasePt(str: string): string {
           .replace(/X/g, ' × ');
       }
       const lower = word.toLowerCase();
-      if (index > 0 && lowerWords.has(lower)) {
+      if (index > 0 && (lowerWords.has(lower) || lower === 'boulardii')) {
         return lower;
+      }
+      if (lower.startsWith("d'") && lower.length > 2) {
+        return "d'" + lower.charAt(2).toUpperCase() + lower.slice(3);
       }
       if (lower.startsWith('(') && lower.length > 1) {
         return '(' + lower.charAt(1).toUpperCase() + lower.slice(2);
@@ -179,7 +182,11 @@ function isHighAlertMedication(rawUpper: string, cleanDcbLower: string): boolean
     rawUpper.includes('INFUSÃO');
 
   if (cleanDcbLower.includes('insulina')) return true;
-  if (cleanDcbLower.includes('heparina') || cleanDcbLower.includes('enoxaparina'))
+  if (
+    cleanDcbLower.includes('heparina') ||
+    cleanDcbLower.includes('enoxaparina') ||
+    cleanDcbLower.includes('rivaroxabana')
+  )
     return true;
   if (cleanDcbLower.includes('alteplase')) return true;
   if (cleanDcbLower.includes('adenosina')) return true;
@@ -231,7 +238,7 @@ function isHighAlertMedication(rawUpper: string, cleanDcbLower: string): boolean
     cleanDcbLower.includes('fentanila') ||
     cleanDcbLower.includes('morfina') ||
     (cleanDcbLower.includes('midazolam') && isInjectable) ||
-    (cleanDcbLower.includes('tramadol') && isInjectable)
+    cleanDcbLower.includes('tramadol')
   ) {
     return true;
   }
@@ -287,6 +294,8 @@ function inferPharmaceuticalForm(rawUpper: string, unit: string, isMaterial: boo
   if (rawUpper.includes('COMPRIMIDO')) return 'Comprimido';
   if (rawUpper.includes('CÁPSULAS INALATÓRIAS') || rawUpper.includes('CAPSULAS INALATÓRIAS'))
     return 'Cápsula com Pó para Inalação';
+  if (rawUpper.includes('CÁPSULA DURA') || rawUpper.includes('CAPSULA DURA'))
+    return 'Cápsula Dura';
   if (rawUpper.includes('CÁPSULA') || rawUpper.includes('CAPSULA') || unit === 'CAP')
     return 'Cápsula';
   if (rawUpper.includes('PÓ PARA SUSPENSÃO ORAL')) return 'Pó para Suspensão Oral';
@@ -326,6 +335,7 @@ function inferPharmaceuticalForm(rawUpper: string, unit: string, isMaterial: boo
   if (rawUpper.includes('GEL VAGINAL')) return 'Gel Vaginal (Bisnaga)';
   if (rawUpper.includes('CREME')) return 'Creme Dermatológico';
   if (rawUpper.includes('POMADA')) return 'Pomada Tópica';
+  if (rawUpper.includes('PASTA')) return 'Pasta Dermatológica Tópica';
   if (rawUpper.includes('GELEIA') || rawUpper.includes('GEL')) return 'Gel Tópico';
   if (rawUpper.includes('LOÇÃO')) return 'Loção Cremosa Tópica';
   if (rawUpper.includes('SOLUÇÃO TÓPICA') || rawUpper.includes('SOLUCAO TOPICA'))
@@ -384,6 +394,7 @@ function inferRoute(rawUpper: string, form: string, isMaterial: boolean): string
   if (
     rawUpper.includes('CREME') ||
     rawUpper.includes('POMADA') ||
+    rawUpper.includes('PASTA') ||
     rawUpper.includes('GEL ') ||
     rawUpper.includes('GELEIA') ||
     rawUpper.includes('LOÇÃO') ||
@@ -768,7 +779,7 @@ function inferTherapeuticClass(
     return 'Protetor Gástrico / Antiácido';
   if (cleanDcbLower.includes('insulina') || cleanDcbLower.includes('dapagliflozina'))
     return 'Antidiabético';
-  if (cleanDcbLower.includes('salbutamol') || cleanDcbLower.includes('ipratropio') || cleanDcbLower.includes('formoterol') || cleanDcbLower.includes('terbutalina') || cleanDcbLower.includes('acebrofilina') || cleanDcbLower.includes('ambroxol') || cleanDcbLower.includes('acetilcisteina') || cleanDcbLower.includes('aminofilina'))
+  if (cleanDcbLower.includes('salbutamol') || cleanDcbLower.includes('ipratropio') || cleanDcbLower.includes('formoterol') || cleanDcbLower.includes('terbutalina') || cleanDcbLower.includes('acebrofilina') || cleanDcbLower.includes('ambroxol') || cleanDcbLower.includes('bromexina') || cleanDcbLower.includes('acetilcisteina') || cleanDcbLower.includes('aminofilina') || cleanDcbLower.includes('montelucaste'))
     return 'Broncodilatador / Respiratório';
   if (cleanDcbLower.includes('loratadina') || cleanDcbLower.includes('desloratadina') || cleanDcbLower.includes('dexclorfeniramina') || cleanDcbLower.includes('prometazina'))
     return 'Anti-histamínico';
@@ -782,8 +793,10 @@ function inferTherapeuticClass(
     return 'Laxante';
   if (cleanDcbLower.includes('saccharomyces'))
     return 'Probiótico / Antidiarreico';
-  if (cleanDcbLower.includes('colchicina'))
+  if (cleanDcbLower.includes('colchicina') || cleanDcbLower.includes('alopurinol'))
     return 'Antigotoso / Anti-inflamatório';
+  if (cleanDcbLower.includes("pasta d'agua") || cleanDcbLower.includes('pasta dagua'))
+    return 'Protetor Cutâneo / Dermatológico';
   if (cleanDcbLower.includes('atorvastatina') || cleanDcbLower.includes('sinvastatina'))
     return 'Hipolipemiante (Estatina)';
   if (cleanDcbLower.includes('levotiroxina'))

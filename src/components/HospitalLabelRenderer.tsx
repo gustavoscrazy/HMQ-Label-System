@@ -68,6 +68,52 @@ export const MavHighAlertSignIcon: React.FC<{
   />
 );
 
+const SCIENTIFIC_BINOMIAL_SPLIT_REGEX = /(\bSaccharomyces\s+boull?ardii\b)/gi;
+
+function formatScientificBinomialCase(raw: string): string {
+  const parts = raw.trim().split(/\s+/);
+  if (parts.length < 2) return raw;
+  const genus =
+    parts[0].charAt(0).toUpperCase() + parts[0].slice(1).toLowerCase();
+  const species = parts
+    .slice(1)
+    .map((p) => p.toLowerCase())
+    .join(' ');
+  return `${genus} ${species}`;
+}
+
+function renderWithScientificItalics(
+  text: string,
+  uppercaseOtherParts = false
+): React.ReactNode {
+  const chunks = text.split(SCIENTIFIC_BINOMIAL_SPLIT_REGEX);
+  if (chunks.length === 1) {
+    return uppercaseOtherParts ? text.toUpperCase() : text;
+  }
+  return chunks.map((chunk, idx) => {
+    if (!chunk) return null;
+    if (/^Saccharomyces\s+boull?ardii$/i.test(chunk)) {
+      return (
+        <em key={idx} className="italic">
+          {formatScientificBinomialCase(chunk)}
+        </em>
+      );
+    }
+    return (
+      <span key={idx} className="not-italic">
+        {uppercaseOtherParts ? chunk.toUpperCase() : chunk}
+      </span>
+    );
+  });
+}
+
+export const ScientificNameText: React.FC<{
+  text: string;
+  uppercaseOtherParts?: boolean;
+}> = ({ text, uppercaseOtherParts = false }) => (
+  <>{renderWithScientificItalics(text, uppercaseOtherParts)}</>
+);
+
 // Render drug name with Tall Man Lettering EXCLUSIVELY for IFAs in ANVISA IN nº 199/2022
 export const TallManText: React.FC<{
   dcbName: string;
@@ -98,12 +144,15 @@ export const TallManText: React.FC<{
           );
         }
         // Quando em caixa alta com Tall Man ativo, mantém minúsculas apenas dentro do IFA oficial da IN 199/2022
-        // para preservar o contraste visual do Tall Man Lettering, e coloca todo o resto em CAIXA ALTA.
-        const displayText =
-          uppercasePreservingTallMan && !seg.isPartOfTallManWord
-            ? seg.text.toUpperCase()
-            : seg.text;
-        return <span key={i}>{displayText}</span>;
+        // para preservar o contraste visual do Tall Man Lettering, e mantém nomes científicos em itálico com grafia binomial.
+        return (
+          <span key={i}>
+            {renderWithScientificItalics(
+              seg.text,
+              uppercasePreservingTallMan && !seg.isPartOfTallManWord
+            )}
+          </span>
+        );
       })}
     </span>
   );

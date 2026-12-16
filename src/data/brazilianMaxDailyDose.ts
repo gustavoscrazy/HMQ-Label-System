@@ -701,6 +701,10 @@ const MAX_DAILY_DOSE_RULES: MaxDailyDoseRule[] = [
     dose: '300 mg ao dia (Adulto, 100 mg três vezes ao dia) ou 6 mg/kg ao dia (Pediátrico)',
   },
   {
+    match: /\bsaccharomyces\s+boulardii\b/i,
+    dose: '400 mg a 800 mg ao dia (200 mg a cada 12 horas ou 8 horas)',
+  },
+  {
     match: /\blactulose\b/i,
     dose: '60 mL ao dia (Constipação) ou até 150 mL ao dia (Encefalopatia Hepática)',
   },
@@ -737,6 +741,10 @@ const MAX_DAILY_DOSE_RULES: MaxDailyDoseRule[] = [
   {
     match: /\bambroxol\b/i,
     dose: '120 mg ao dia (Adulto) ou 45 mg ao dia (Pediátrico)',
+  },
+  {
+    match: /\bbromexina\b/i,
+    dose: '48 mg ao dia (Adulto) ou 12 mg a 24 mg ao dia (Pediátrico)',
   },
   {
     match: /\bsalbutamol\b/i,
@@ -840,6 +848,10 @@ const MAX_DAILY_DOSE_RULES: MaxDailyDoseRule[] = [
     match: /\btansulosina\b/i,
     dose: '0,4 mg ao dia (até 0,8 mg ao dia)',
   },
+  {
+    match: /\balopurinol\b/i,
+    dose: '800 mg ao dia (dose usual 100 mg a 300 mg ao dia)',
+  },
 
   // Vitaminas, Antianêmicos, Eletrólitos e Soluções
   {
@@ -931,6 +943,10 @@ const MAX_DAILY_DOSE_RULES: MaxDailyDoseRule[] = [
   {
     match: /\bdexpantenol\b/i,
     dose: '1 a 3 aplicações tópicas ao dia sobre a área afetada',
+  },
+  {
+    match: /\bpasta\s+d['’]?[aá]gua\b/i,
+    dose: '2 a 3 aplicações tópicas ao dia sobre a área afetada',
   },
   {
     match: /\benxaguante\s+bucal\s+de\s+clorexidina\b/i,

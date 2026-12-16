@@ -2,7 +2,7 @@
   "name": "react-example",
   "main": "main.cjs",
   "private": true,
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Sistema de geração de etiquetas da farmácia do HMQ",
   "author": "Gustavo Soares",
   "type": "module",
@@ -45,7 +45,7 @@
   },
   "build": {
     "appId": "com.hmq.labelsystem",
-    "productName": "HMQ Label System",
+    "productName": "HMQ LABEL SYSTEM",
     "directories": {
       "output": "release"
     },
@@ -63,21 +63,14 @@
     "win": {
       "target": [
         {
-          "target": "nsis",
-          "arch": ["x64"]
-        },
-        {
           "target": "portable",
           "arch": ["x64"]
         }
       ],
       "icon": "public/assets/images/icon.ico"
     },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+    "portable": {
+      "artifactName": "HMQ-LABEL-SYSTEM.${ext}"
     }
   },
   "allowScripts": {

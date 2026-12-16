@@ -53,7 +53,7 @@ jobs:
       - name: Build web assets
         run: npm run build
 
-      - name: Build Windows installer & portable with auto-update metadata
+      - name: Build Windows portable executable with auto-update metadata
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -80,16 +80,14 @@ jobs:
             ];
             fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
           '
-          npx electron-builder --win --publish never
+          npx electron-builder --win portable --publish never
 
-      - name: Publish release with auto-update artifacts
+      - name: Publish portable release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release_meta.outputs.tag }}
-          name: HMQ Label System ${{ steps.release_meta.outputs.tag }}
+          name: HMQ LABEL SYSTEM
           files: |
             release/*.exe
-            release/*.blockmap
-            release/latest.yml
           generate_release_notes: true
           fail_on_unmatched_files: true

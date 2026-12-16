@@ -14,7 +14,10 @@ import {
   PrintQueueItem,
 } from '../types/label';
 import { LABEL_TEMPLATES } from '../data/hospitalCatalog';
-import { HospitalLabelRenderer } from './HospitalLabelRenderer';
+import {
+  HospitalLabelRenderer,
+  ScientificNameText,
+} from './HospitalLabelRenderer';
 
 interface PrintQueueViewProps {
   queue: PrintQueueItem[];
@@ -238,7 +241,7 @@ export const PrintQueueView: React.FC<PrintQueueViewProps> = ({
                         {item.medication.code}
                       </span>
                       <span className="text-sm font-bold text-slate-900">
-                        {item.medication.dcbName}
+                        <ScientificNameText text={item.medication.dcbName} />
                         {item.medication.concentration
                           ? ` (${item.medication.concentration})`
                           : ''}
