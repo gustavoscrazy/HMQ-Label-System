@@ -368,7 +368,7 @@ export const PrintQueueView: React.FC<PrintQueueViewProps> = ({
 
       {/* Live Print Sheet / Roll Preview */}
       {expandedLabels.length > 0 && (
-        <div className="bg-slate-200/80 border border-slate-300 rounded-lg p-6 overflow-x-auto">
+        <div className="print-preview-stage bg-slate-200/80 border border-slate-300 rounded-lg p-6 overflow-x-auto">
           <div className="flex items-center justify-between mb-4">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
               Pré-visualização em Escala Real ({config.printMediaMode === 'a4_sheet' ? 'Folha A4 — 210 × 297 mm' : 'Bobina Térmica Contínua'})
@@ -379,7 +379,7 @@ export const PrintQueueView: React.FC<PrintQueueViewProps> = ({
           </div>
 
           <div
-            className="bg-white shadow-md mx-auto box-border flex flex-col items-center justify-center"
+            className="print-preview-sheet-surface bg-white shadow-md border border-slate-300 mx-auto box-border flex flex-col items-center justify-center"
             style={{
               width: config.printMediaMode === 'a4_sheet' ? '210mm' : 'fit-content',
               minHeight: config.printMediaMode === 'a4_sheet' ? '297mm' : 'auto',

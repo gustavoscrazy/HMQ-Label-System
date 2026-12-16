@@ -38,7 +38,8 @@ const MAX_DAILY_DOSE_RULES: MaxDailyDoseRule[] = [
   },
   {
     match: /\btrometamol\s+cetorolaco|cetorolaco\b/i,
-    dose: '40 mg ao dia (Uso Sublingual/Oral) ou 90 mg ao dia (Uso Injetável)',
+    dose: '40 mg ao dia (Uso Sublingual/Oral)',
+    injectableDose: '90 mg ao dia (Uso Injetável)',
   },
   {
     match: /\bdiclofenaco\s+dietilam[oô]nio\b/i,

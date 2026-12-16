@@ -442,6 +442,7 @@ function inferRoute(rawUpper: string, form: string, isMaterial: boolean): string
 }
 
 function inferTargetAudience(rawUpper: string): string {
+  if (rawUpper.includes('TRAMADOL')) return 'Uso Adulto';
   if (rawUpper.includes('NEONATAL') && rawUpper.includes('PEDIÁTRIC'))
     return 'Uso Neonatal e Pediátrico';
   if (rawUpper.includes('NEONATAL')) return 'Uso Neonatal';

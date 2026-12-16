@@ -339,16 +339,6 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
       ? Math.round(middleInfoCharCount * 1.2)
       : middleInfoCharCount;
 
-    const totalDensityScore =
-      fullTitleLen * 1.4 + doseCharLen * 1.3 + effectiveMiddleChars;
-
-    const isUltraDense =
-      totalDensityScore > 315 || effectiveMiddleChars > 260;
-    const isVeryDense =
-      totalDensityScore > 265 || effectiveMiddleChars > 215;
-    const isModeratelyDense =
-      totalDensityScore > 220 || effectiveMiddleChars > 170;
-
     const isSaccharomycesMed = /\bsaccharomyces\s+boull?ardii\b/i.test(
       fracDisplayName
     );
@@ -356,7 +346,22 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
       /\bsorbitol\b/i.test(fracDisplayName) &&
       /\blaurilsulfato\b/i.test(fracDisplayName);
 
-    const fitFracTitleSingleLine = fullTitleLen > 22 && fullTitleLen <= 29;
+    const fitFracTitleSingleLine = fullTitleLen >= 19 && fullTitleLen <= 29;
+    const isMultiLineTitle = !fitFracTitleSingleLine && fullTitleLen > 18;
+
+    const totalDensityScore =
+      fullTitleLen * 1.4 +
+      doseCharLen * 1.3 +
+      effectiveMiddleChars +
+      (isMultiLineTitle ? 35 : 0);
+
+    const isUltraDense =
+      totalDensityScore > 310 || effectiveMiddleChars > 255;
+    const isVeryDense =
+      totalDensityScore > 255 || effectiveMiddleChars > 205;
+    const isModeratelyDense =
+      totalDensityScore > 210 || effectiveMiddleChars > 165;
+
     const fracSingleLineFontPx = fitFracTitleSingleLine
       ? isSaccharomycesMed
         ? Math.max(
@@ -365,7 +370,7 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
           )
         : Math.max(
             9.4,
-            Math.min(12.2, Number((198 / (fullTitleLen * 0.72)).toFixed(1)))
+            Math.min(13.2, Number((198 / (fullTitleLen * 0.72)).toFixed(1)))
           )
       : undefined;
 
@@ -415,14 +420,14 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
       : 'text-[12.2px] leading-[1.06] whitespace-normal';
 
     const middleInfoSizeClass = isUltraDense
-      ? 'text-[8.2px] leading-[1.08] space-y-[0.4px]'
+      ? 'text-[8px] leading-[1.06] space-y-[0.3px]'
       : isVeryDense
-      ? 'text-[8.8px] leading-[1.1] space-y-[0.6px]'
+      ? 'text-[8.6px] leading-[1.08] space-y-[0.5px]'
       : isModeratelyDense
-      ? 'text-[9.5px] leading-[1.12] space-y-[0.8px]'
+      ? 'text-[9.2px] leading-[1.1] space-y-[0.6px]'
       : effectiveMiddleChars <= 135
       ? 'text-[10.5px] leading-[1.15] space-y-[1px]'
-      : 'text-[10px] leading-[1.14] space-y-[0.9px]';
+      : 'text-[9.8px] leading-[1.12] space-y-[0.8px]';
 
     return (
       <div

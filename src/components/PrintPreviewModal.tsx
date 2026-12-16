@@ -700,7 +700,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             <Printer className="w-5 h-5 text-sky-400 shrink-0" />
             <div className="min-w-0">
               <h2 className="text-sm font-bold truncate">
-                Central de Impressão & Exportação 1:1 (Milímetros Reais)
+                Central de Impressão e Exportação
               </h2>
               <p className="text-[11px] text-slate-300 truncate">
                 {resolvedLabels.length} etiqueta(s) pronta(s) ·{' '}
@@ -727,7 +727,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             {/* Source & Media Toggles */}
             <div className="flex flex-wrap items-center gap-3">
               {/* Source Toggle */}
-              <div className="inline-flex items-center p-0.5 bg-slate-200/80 rounded-md text-xs">
+              <div className="inline-flex items-center p-0.5 bg-slate-200/80 border border-slate-300/70 rounded-md text-xs">
                 <button
                   type="button"
                   onClick={() => setPrintSource('current')}
@@ -743,7 +743,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                   type="button"
                   onClick={() => setPrintSource('queue')}
                   disabled={queueTotalLabels === 0}
-                  className={`px-2.5 py-1.5 rounded font-semibold transition-colors whitespace-nowrap disabled:opacity-40 ${
+                  className={`px-2.5 py-1.5 rounded font-semibold transition-colors whitespace-nowrap disabled:opacity-45 ${
                     printSource === 'queue'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -782,7 +782,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               )}
 
               {/* Media Mode Toggle */}
-              <div className="inline-flex items-center p-0.5 bg-slate-200/80 rounded-md text-xs">
+              <div className="inline-flex items-center p-0.5 bg-slate-200/80 border border-slate-300/70 rounded-md text-xs">
                 <button
                   type="button"
                   onClick={() => onUpdateConfig({ printMediaMode: 'a4_sheet' })}
@@ -837,7 +837,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 type="button"
                 onClick={handleDirectBrowserPrint}
                 disabled={resolvedLabels.length === 0}
-                className="px-3.5 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs"
+                className="px-3.5 py-2 text-xs font-bold text-white bg-slate-900 border border-slate-700 hover:bg-slate-800 disabled:opacity-50 rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs"
               >
                 <Printer className="w-3.5 h-3.5" />
                 Imprimir no Navegador
@@ -875,6 +875,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           <div
             className="print-preview-sheet-surface bg-white shadow-md border border-slate-300 h-fit flex flex-col items-center justify-center"
             style={{
+              backgroundColor: '#FFFFFF',
               width:
                 config.printMediaMode === 'a4_sheet' ? '210mm' : 'fit-content',
               minHeight:
