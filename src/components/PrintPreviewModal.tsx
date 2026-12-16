@@ -871,9 +871,9 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
         </div>
 
         {/* Live 1:1 Physical Preview Sheet */}
-        <div className="flex-1 overflow-auto p-6 bg-slate-200/80 flex justify-center">
+        <div className="print-preview-stage flex-1 overflow-auto p-6 bg-slate-200/80 flex justify-center">
           <div
-            className="bg-white shadow-md border border-slate-300 h-fit flex flex-col items-center justify-center"
+            className="print-preview-sheet-surface bg-white shadow-md border border-slate-300 h-fit flex flex-col items-center justify-center"
             style={{
               width:
                 config.printMediaMode === 'a4_sheet' ? '210mm' : 'fit-content',

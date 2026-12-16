@@ -349,16 +349,30 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
     const isModeratelyDense =
       totalDensityScore > 220 || effectiveMiddleChars > 170;
 
+    const isSaccharomycesMed = /\bsaccharomyces\s+boull?ardii\b/i.test(
+      fracDisplayName
+    );
+    const isSorbitolLaurilMed =
+      /\bsorbitol\b/i.test(fracDisplayName) &&
+      /\blaurilsulfato\b/i.test(fracDisplayName);
+
     const fitFracTitleSingleLine = fullTitleLen > 22 && fullTitleLen <= 29;
     const fracSingleLineFontPx = fitFracTitleSingleLine
-      ? Math.max(
-          9.4,
-          Math.min(12.2, Number((198 / (fullTitleLen * 0.72)).toFixed(1)))
-        )
+      ? isSaccharomycesMed
+        ? Math.max(
+            11.5,
+            Math.min(13.8, Number((198 / (fullTitleLen * 0.54)).toFixed(1)))
+          )
+        : Math.max(
+            9.4,
+            Math.min(12.2, Number((198 / (fullTitleLen * 0.72)).toFixed(1)))
+          )
       : undefined;
 
     const fracTitleSizeClass = fitFracTitleSingleLine
       ? 'leading-[1.08] tracking-tight whitespace-nowrap'
+      : isSorbitolLaurilMed && !isUltraDense && !isVeryDense
+      ? 'text-[14.2px] leading-[1.06] whitespace-normal'
       : isUltraDense
       ? fullTitleLen <= 28
         ? 'text-[11.2px] leading-[1.06] whitespace-normal'
@@ -689,7 +703,6 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
         : basePalette;
 
     const isTallerBin = heightMm >= 24;
-    const hasSecondLine = Boolean(formattedDose);
 
     const isHospitalMaterialItem =
       medication.itemType === 'Material Hospitalar';
@@ -698,7 +711,23 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
       isBlackMaterialBin ||
       isHospitalMaterialItem;
 
-    const binDisplayName = !isHospitalMaterialItem
+    const isOralRehydrationSaltsBin =
+      !isMaterialBinBanner &&
+      /\bsais\s+para\s+reidrata[cç][aã]o\s+oral\b/i.test(cleanDcb);
+    const isSaccharomycesBin =
+      !isMaterialBinBanner &&
+      /\bsaccharomyces\s+boull?ardii\b/i.test(cleanDcb);
+    const isSorbitolLaurilBin =
+      !isMaterialBinBanner &&
+      /\bsorbitol\b/i.test(cleanDcb) &&
+      /\blaurilsulfato\b/i.test(cleanDcb);
+
+    const binFormattedDose = isOralRehydrationSaltsBin ? '' : formattedDose;
+    const hasSecondLine = Boolean(binFormattedDose);
+
+    const binDisplayName = isOralRehydrationSaltsBin
+      ? 'Sais para Reidratação Oral'
+      : !isHospitalMaterialItem
       ? stripPharmaceuticalSaltsForBin(cleanDcb)
       : cleanDcb;
 
@@ -757,7 +786,7 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
       ? 'text-[10px] leading-[1.06]'
       : 'text-[8.8px] leading-[1.05]';
 
-    const doseLength = (formattedDose || '').trim().length;
+    const doseLength = (binFormattedDose || '').trim().length;
     const effectiveDoseLen =
       widthMm >= 100 ? Math.round(doseLength * 0.65) : doseLength;
     const doseSizeClass = isTallerBin
@@ -805,20 +834,35 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
     // e a dose limpa na 2ª linha, evitando quebrar doses combinadas (ex.: "250 MG/5 ML + 62,5 MG/5 ML")
     // no meio entre duas linhas.
     const minSingleLineNamePx = isTallerBin ? 11.2 : 10;
+    const singleLineCharFactor = isSaccharomycesBin ? 0.54 : 0.74;
     const rawSingleLineNamePx =
       Math.floor(
-        (usableBinWidthPx / (Math.max(1, binDisplayName.trim().length) * 0.74)) *
+        (usableBinWidthPx /
+          (Math.max(1, binDisplayName.trim().length) * singleLineCharFactor)) *
           10
       ) / 10;
-    const singleLineNamePx = Math.min(baseNameFontPx, rawSingleLineNamePx);
+    const maxSingleLineNamePx = isSaccharomycesBin
+      ? isTallerBin
+        ? 19.5
+        : 16.5
+      : baseNameFontPx;
+    const singleLineNamePx = Math.min(maxSingleLineNamePx, rawSingleLineNamePx);
     const fitMedicationNameSingleLine =
       !isMaterialBinBanner &&
       hasSecondLine &&
-      estimatedNameLines >= 2 &&
+      !(isSorbitolLaurilBin && widthMm < 100) &&
+      (isSaccharomycesBin || estimatedNameLines >= 2) &&
       singleLineNamePx >= minSingleLineNamePx;
 
+    const customMultiLineBinNamePx =
+      isSorbitolLaurilBin && !fitMedicationNameSingleLine
+        ? isTallerBin
+          ? 15.5
+          : 13
+        : undefined;
+
     const isCombinedOrLongDose =
-      formattedDose.includes('+') || doseLength > 15;
+      binFormattedDose.includes('+') || doseLength > 15;
 
     const inlineDoseWithName =
       !isMaterialBinBanner &&
@@ -854,7 +898,7 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
     const keepDoseAtomic = doseLength <= 16;
     let inlineFontPx = baseNameFontPx;
     if (inlineDoseWithName) {
-      const doseUpper = formattedDose.trim().toUpperCase();
+      const doseUpper = binFormattedDose.trim().toUpperCase();
       const combinedTokens = keepDoseAtomic
         ? [...nameTokens, doseUpper]
         : [...nameTokens, ...doseUpper.split(/\s+/).filter(Boolean)];
@@ -1241,7 +1285,7 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
                       keepDoseAtomic ? 'whitespace-nowrap' : ''
                     }`}
                   >
-                    {formattedDose.toUpperCase()}
+                    {binFormattedDose.toUpperCase()}
                   </span>
                 </div>
               ) : (
@@ -1250,14 +1294,21 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
                     style={
                       fitMedicationNameSingleLine
                         ? { fontSize: `${singleLineNamePx}px`, lineHeight: 1.08 }
+                        : customMultiLineBinNamePx
+                        ? {
+                            fontSize: `${customMultiLineBinNamePx}px`,
+                            lineHeight: 1.03,
+                          }
                         : undefined
                     }
                     className={`w-full ${
-                      fitMedicationNameSingleLine ? '' : nameSizeClass
+                      fitMedicationNameSingleLine || customMultiLineBinNamePx
+                        ? ''
+                        : nameSizeClass
                     } pb-[1px] font-black text-black text-center ${
                       fitMedicationNameSingleLine
                         ? 'whitespace-nowrap'
-                        : 'whitespace-normal'
+                        : 'whitespace-normal [text-wrap:balance]'
                     }`}
                   >
                     <TallManText
@@ -1267,22 +1318,26 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
                       uppercasePreservingTallMan={true}
                     />
                   </div>
-                  {formattedDose && (
+                  {binFormattedDose && (
                     <div
                       style={
                         fitMedicationDoseSingleLine
                           ? { fontSize: `${singleLineDosePx}px`, lineHeight: 1.05 }
+                          : customMultiLineBinNamePx
+                          ? { lineHeight: 1.03 }
                           : undefined
                       }
                       className={`w-full ${
                         fitMedicationDoseSingleLine ? '' : doseSizeClass
-                      } font-black uppercase text-slate-900 mt-[2px] text-center ${
+                      } font-black uppercase text-slate-900 ${
+                        customMultiLineBinNamePx ? 'mt-[1px]' : 'mt-[2px]'
+                      } text-center ${
                         fitMedicationDoseSingleLine
                           ? 'whitespace-nowrap'
                           : 'whitespace-normal'
                       }`}
                     >
-                      {formattedDose.toUpperCase()}
+                      {binFormattedDose.toUpperCase()}
                     </div>
                   )}
                 </>

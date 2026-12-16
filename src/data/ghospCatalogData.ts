@@ -327,6 +327,8 @@ function inferPharmaceuticalForm(rawUpper: string, unit: string, isMaterial: boo
   if (rawUpper.includes('SOLUÇÃO OTOLÓGICA')) return 'Solução Otológica';
   if (rawUpper.includes('SOLUÇÃO AEROSSOL') || rawUpper.includes('SUSPENSÃO AEROSSOL'))
     return 'Suspensão Aerossol Inalatória';
+  if (rawUpper.includes('SOLUÇÃO INJETÁVEL') && rawUpper.includes('NEBULIZAÇÃO'))
+    return 'Solução Injetável / Nebulização (Ampola)';
   if (rawUpper.includes('SOLUÇÃO INALATÓRIA') || rawUpper.includes('NEBULIZAÇÃO'))
     return 'Solução para Nebulização';
   if (rawUpper.includes('SOLUÇÃO INALANTE')) return 'Líquido Volátil para Inalação';
@@ -340,10 +342,20 @@ function inferPharmaceuticalForm(rawUpper: string, unit: string, isMaterial: boo
   if (rawUpper.includes('LOÇÃO')) return 'Loção Cremosa Tópica';
   if (rawUpper.includes('SOLUÇÃO TÓPICA') || rawUpper.includes('SOLUCAO TOPICA'))
     return 'Solução Tópica';
+  if (rawUpper.includes('CLOREXIDINA') && !rawUpper.includes('ENXAGUANTE BUCAL'))
+    return 'Solução Antisséptica Tópica';
   if (rawUpper.includes('ÓLEO CICATRIZANTE') || rawUpper.includes('OLEO CICATRIZANTE'))
     return 'Óleo Cicatrizante Tópico';
+  if (rawUpper.includes('ÓLEO MINERAL') || rawUpper.includes('OLEO MINERAL'))
+    return 'Solução Oral / Tópica (Óleo Mineral)';
   if (rawUpper.includes('SOLUÇÃO RETAL') || rawUpper.includes('LAXANTE RETAL') || rawUpper.includes('ENEMA'))
     return 'Solução Retal';
+  if (rawUpper.includes('ALFAPORACTANTO'))
+    return 'Suspensão Endotraqueal (Frasco-Ampola)';
+  if (rawUpper.includes('ÁGUA DESTILADA') || rawUpper.includes('AGUA DESTILADA'))
+    return unit === 'FLAC'
+      ? 'Solução Injetável (Flaconete)'
+      : 'Água para Injetáveis / Irrigação (Frasco)';
   if (rawUpper.includes('CANETA')) return 'Caneta Preenchida Injetável';
   if (rawUpper.includes('REFIL')) return 'Refil Injetável';
   if (rawUpper.includes('SERINGA PREENCHIDA') || unit === 'SER')
@@ -388,9 +400,20 @@ function inferRoute(rawUpper: string, form: string, isMaterial: boolean): string
   if (rawUpper.includes('OFTÁLMIC')) return 'Uso Oftálmico';
   if (rawUpper.includes('OTOLÓGIC')) return 'Uso Otológico';
   if (rawUpper.includes('RETAL') || rawUpper.includes('ENEMA')) return 'Uso Retal';
+  if (rawUpper.includes('SOLUÇÃO INJETÁVEL') && rawUpper.includes('NEBULIZAÇÃO'))
+    return 'Uso Endovenoso / Intramuscular / Inalatório';
+  if (rawUpper.includes('ALFAPORACTANTO')) return 'Uso Endotraqueal';
+  if (rawUpper.includes('ÁGUA DESTILADA') || rawUpper.includes('AGUA DESTILADA'))
+    return 'Uso Parenteral / Diluente';
   if (rawUpper.includes('AEROSSOL') || rawUpper.includes('INALATÓR') || rawUpper.includes('NEBULIZAÇÃO') || rawUpper.includes('INALANTE'))
     return 'Uso Inalatório';
   if (rawUpper.includes('ENXAGUANTE BUCAL')) return 'Uso Bucal';
+  if (
+    (rawUpper.includes('CLOREXIDINA') && !rawUpper.includes('ENXAGUANTE BUCAL')) ||
+    rawUpper.includes('PERMANGANATO')
+  ) {
+    return 'Uso Tópico';
+  }
   if (
     rawUpper.includes('CREME') ||
     rawUpper.includes('POMADA') ||
@@ -727,9 +750,9 @@ function inferTherapeuticClass(
       return 'Antiviral / Antirretroviral (Portaria 344/98)';
     if (cleanDcbLower.includes('aciclovir') || cleanDcbLower.includes('oseltamivir') || cleanDcbLower.includes('nirmatrelvir'))
       return 'Antiviral';
-    if (cleanDcbLower.includes('anfotericina') || cleanDcbLower.includes('fluconazol') || cleanDcbLower.includes('nistatina') || cleanDcbLower.includes('micafungina'))
+    if (cleanDcbLower.includes('anfotericina') || cleanDcbLower.includes('fluconazol') || cleanDcbLower.includes('nistatina') || cleanDcbLower.includes('micafungina') || cleanDcbLower.includes('cetoconazol'))
       return 'Antifúngico';
-    if (cleanDcbLower.includes('ivermectina') || cleanDcbLower.includes('nitazoxanida') || cleanDcbLower.includes('secnidazol'))
+    if (cleanDcbLower.includes('ivermectina') || cleanDcbLower.includes('nitazoxanida') || cleanDcbLower.includes('secnidazol') || cleanDcbLower.includes('permetrina'))
       return 'Antiparasitário';
     return 'Antimicrobiano / Antibiótico';
   }

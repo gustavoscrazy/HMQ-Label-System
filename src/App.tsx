@@ -76,8 +76,44 @@ type InspectorSection = 'clinical' | 'logistics' | 'safety';
 
 const MM_TO_PX = 96 / 25.4;
 
+function normalizeSearchText(value?: string | null): string {
+  if (!value) return '';
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/['’`´]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function matchesMedicationSearch(
+  m: MedicationItem,
+  normalizedQuery: string,
+  includeLots = true
+): boolean {
+  if (!normalizedQuery) return true;
+  const searchable = normalizeSearchText(
+    [
+      m.dcbName,
+      m.tallManName,
+      m.commercialName,
+      m.concentration,
+      m.pharmaceuticalForm,
+      m.route,
+      m.code,
+      m.therapeuticClass,
+      ...(includeLots ? (m.knownLots || []).map((l) => l.batch) : []),
+    ].join(' ')
+  );
+  if (searchable.includes(normalizedQuery)) return true;
+  const tokens = normalizedQuery.split(' ').filter(Boolean);
+  return tokens.length > 1 && tokens.every((token) => searchable.includes(token));
+}
+
 function classifyMedicationQuickCategory(
-  m: MedicationItem
+  m: MedicationItem,
+  activeTab?: WorkspaceCategoryTab
 ):
   | 'antimicrobianos'
   | 'psicotropicos'
@@ -94,7 +130,14 @@ function classifyMedicationQuickCategory(
   }
   const controlStatus = resolveMedicationControlStatus(m);
   const isLoperamida = /\bloperamida\b/i.test(m.dcbName || '');
-  if (Boolean(m.isControlled || controlStatus.isControlled) && !isLoperamida) {
+  // Na aba Bins de Medicamentos (conforme tabela oficial Medicamentos Bins), Loperamida (Lista C1)
+  // fica no filtro Psicotrópicos; em Fracionamento permanece em Comprimidos comuns.
+  const treatLoperamidaAsCommon =
+    isLoperamida && activeTab !== 'bins_medicamentos';
+  if (
+    Boolean(m.isControlled || controlStatus.isControlled) &&
+    !treatLoperamidaAsCommon
+  ) {
     return 'psicotropicos';
   }
 
@@ -103,7 +146,7 @@ function classifyMedicationQuickCategory(
   }`.toLowerCase();
 
   if (
-    /injet[aá]vel|ampola|infus[aã]o|endovenos|intramuscular|subcut[aâ]ne|seringa preenchida|caneta preenchida|refil|flaconete|bolsa/.test(
+    /injet[aá]vel|ampola|frasco-ampola|infus[aã]o|endovenos|intramuscular|subcut[aâ]ne|endotraqueal|parenteral|diluente|seringa preenchida|caneta preenchida|refil|flaconete|bolsa/.test(
       rf
     )
   ) {
@@ -111,7 +154,7 @@ function classifyMedicationQuickCategory(
   }
 
   if (
-    /t[oó]pic|creme|pomada|gel|geleia|lo[cç][aã]o|spray|oft[aá]lmic|col[ií]rio|otol[oó]gic|vaginal|retal|enema|inalat|aerossol|nebuliza[cç][aã]o/.test(
+    /t[oó]pic|creme|pomada|pasta|gel|geleia|lo[cç][aã]o|spray|oft[aá]lmic|col[ií]rio|otol[oó]gic|vaginal|retal|enema|inalat|aerossol|nebuliza[cç][aã]o|antiss[eé]ptic/.test(
       rf
     ) &&
     !/comprimido|c[aá]psula/.test(rf) &&
@@ -121,7 +164,7 @@ function classifyMedicationQuickCategory(
   }
 
   if (
-    /solu[cç][aã]o oral|suspens[aã]o oral|xarope|gotas|p[oó] para suspens[aã]o oral|enxaguante bucal|uso bucal|f[oó]rmula infantil/.test(
+    /solu[cç][aã]o oral|suspens[aã]o oral|xarope|gotas|p[oó] para suspens[aã]o oral|enxaguante bucal|uso bucal|f[oó]rmula infantil|[oó]leo mineral/.test(
       rf
     )
   ) {
@@ -133,7 +176,8 @@ function classifyMedicationQuickCategory(
 
 function matchesStudioQuickFilter(
   m: MedicationItem,
-  filterId: string
+  filterId: string,
+  activeTab?: WorkspaceCategoryTab
 ): boolean {
   if (!filterId || filterId === 'all') return true;
   if (filterId === 'pronto_socorro') {
@@ -150,7 +194,15 @@ function matchesStudioQuickFilter(
     const targetCategory = filterId.slice('mat_cat:'.length).trim().toLowerCase();
     return (m.therapeuticClass || '').trim().toLowerCase() === targetCategory;
   }
-  return classifyMedicationQuickCategory(m) === filterId;
+  const cat = classifyMedicationQuickCategory(m, activeTab);
+  if (filterId === 'via_oral_topico') {
+    return (
+      cat === 'comprimidos_comuns' ||
+      cat === 'solucoes_orais' ||
+      cat === 'topicos'
+    );
+  }
+  return cat === filterId;
 }
 
 const AutoFitLabelPreviewBox: React.FC<{
@@ -235,7 +287,7 @@ export default function App() {
   const [isMergeDropdownOpen, setIsMergeDropdownOpen] = useState<boolean>(false);
   const mergeBoxRef = useRef<HTMLDivElement | null>(null);
   const [appVersion, setAppVersion] = useState<string>(
-    typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.0.9'
+    typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.0.10'
   );
   const [desktopUpdateState, setDesktopUpdateState] = useState<{
     status:
@@ -565,17 +617,25 @@ export default function App() {
         ...materialCategoryFilterOptions,
       ];
     }
+    if (activeCategoryTab === 'bins_medicamentos') {
+      return [
+        { id: 'all', label: 'Todos' },
+        { id: 'pronto_socorro', label: 'Padrão Pronto Socorro' },
+        { id: 'via_oral_topico', label: 'Via Oral + Tópico' },
+        { id: 'injetaveis', label: 'Injetáveis' },
+        { id: 'antimicrobianos', label: 'Antimicrobianos' },
+        { id: 'psicotropicos', label: 'Psicotrópicos' },
+      ];
+    }
     return [
       { id: 'all', label: 'Todos' },
-      ...(activeCategoryTab === 'bins_medicamentos'
-        ? [{ id: 'pronto_socorro', label: 'Padrão Pronto Socorro' }]
-        : []),
+      { id: 'via_oral_topico', label: 'Via Oral + Tópico' },
       { id: 'comprimidos_comuns', label: 'Comprimidos comuns' },
       { id: 'solucoes_orais', label: 'Soluções orais' },
       { id: 'topicos', label: 'Tópicos' },
-      { id: 'psicotropicos', label: 'Psicotrópicos' },
-      { id: 'antimicrobianos', label: 'Antimicrobianos' },
       { id: 'injetaveis', label: 'Injetáveis' },
+      { id: 'antimicrobianos', label: 'Antimicrobianos' },
+      { id: 'psicotropicos', label: 'Psicotrópicos' },
     ];
   }, [isMaterialBinTab, activeCategoryTab, materialCategoryFilterOptions]);
 
@@ -587,21 +647,14 @@ export default function App() {
   }, [isMaterialBinTab, studioQuickFilter, medicationItemsPool, itemsInActiveTab]);
 
   const filteredStudioItems = useMemo(() => {
-    const q = studioSearchQuery.trim().toLowerCase();
+    const q = normalizeSearchText(studioSearchQuery);
     return studioSourceItems.filter((m) => {
-      if (!matchesStudioQuickFilter(m, studioQuickFilter)) return false;
-      if (!q) return true;
-      return (
-        m.dcbName.toLowerCase().includes(q) ||
-        m.tallManName.toLowerCase().includes(q) ||
-        m.commercialName.toLowerCase().includes(q) ||
-        m.concentration.toLowerCase().includes(q) ||
-        m.code.toLowerCase().includes(q) ||
-        m.therapeuticClass.toLowerCase().includes(q) ||
-        (m.knownLots || []).some((l) => l.batch.toLowerCase().includes(q))
-      );
+      if (!matchesStudioQuickFilter(m, studioQuickFilter, activeCategoryTab)) {
+        return false;
+      }
+      return matchesMedicationSearch(m, q, true);
     });
-  }, [studioSourceItems, studioQuickFilter, studioSearchQuery]);
+  }, [studioSourceItems, studioQuickFilter, studioSearchQuery, activeCategoryTab]);
 
   const activeMedication = useMemo(
     () =>
@@ -669,19 +722,13 @@ export default function App() {
   const availableMaterialsToMerge = useMemo(() => {
     if (!isMaterialBinTab) return [];
     const excluded = new Set([activeMedication.id, ...mergedMaterialIds]);
-    const q = mergeSearchQuery.trim().toLowerCase();
+    const q = normalizeSearchText(mergeSearchQuery);
     const mergePool =
       studioQuickFilter === 'medicamentos' ? medicationItemsPool : itemsInActiveTab;
     return mergePool
       .filter((m) => {
         if (excluded.has(m.id)) return false;
-        if (!q) return true;
-        return (
-          m.dcbName.toLowerCase().includes(q) ||
-          m.code.toLowerCase().includes(q) ||
-          m.concentration.toLowerCase().includes(q) ||
-          m.therapeuticClass.toLowerCase().includes(q)
-        );
+        return matchesMedicationSearch(m, q, false);
       })
       .slice(0, 40);
   }, [
@@ -1331,20 +1378,20 @@ export default function App() {
                                   isMaterialBinTab && flt.id === 'medicamentos'
                                     ? medicationItemsPool
                                     : itemsInActiveTab;
+                                const normalizedStudioQuery =
+                                  normalizeSearchText(studioSearchQuery);
                                 const firstMatch = nextPool.find(
                                   (item) =>
-                                    matchesStudioQuickFilter(item, flt.id) &&
-                                    (!studioSearchQuery.trim() ||
-                                      item.dcbName
-                                        .toLowerCase()
-                                        .includes(
-                                          studioSearchQuery.toLowerCase()
-                                        ) ||
-                                      item.code
-                                        .toLowerCase()
-                                        .includes(
-                                          studioSearchQuery.toLowerCase()
-                                        ))
+                                    matchesStudioQuickFilter(
+                                      item,
+                                      flt.id,
+                                      activeCategoryTab
+                                    ) &&
+                                    matchesMedicationSearch(
+                                      item,
+                                      normalizedStudioQuery,
+                                      true
+                                    )
                                 );
                                 if (firstMatch) {
                                   setActiveMedId(firstMatch.id);
@@ -1805,15 +1852,17 @@ export default function App() {
                             {isLotSuggestionsOpen &&
                               (activeMedication.knownLots?.length || 0) > 0 &&
                               (() => {
-                                const query = (activeMedication.batch || '')
-                                  .trim()
-                                  .toLowerCase();
+                                const query = normalizeSearchText(
+                                  activeMedication.batch
+                                );
                                 const matchingLots: MedicationLotOption[] = (
                                   activeMedication.knownLots || []
                                 ).filter(
                                   (lot) =>
                                     !query ||
-                                    lot.batch.toLowerCase().includes(query)
+                                    normalizeSearchText(lot.batch).includes(
+                                      query
+                                    )
                                 );
                                 if (matchingLots.length === 0) return null;
                                 return (
