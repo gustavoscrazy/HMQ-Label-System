@@ -79,7 +79,7 @@ export function stripCommercialNamesFromDcb(rawDcb: string): string {
   let cleaned = rawDcb
     // Remove nomes comerciais específicos entre parênteses
     .replace(
-      /\s*\(\s*(Clenil(?:\s+[A-Za-zÀ-ÿ0-9]+)*|Dramin(?:\s+B6(?:\s+DL)?)?|Alenia|Atrovent|Prolopa(?:\s+(?:HBS|BD))?|Narcan|Tridil|Nipride|Noripurum(?:\s+EV)?|Fenergan|Sustrate|Entresto\s*\d*\s*mg|Minilax|Surfic|AAS|KCl|DIU|Benzetacil|Otociriax|Bactrim|Buscopan(?:\s+(?:Composto|Simples))?|Imosec|Slow\s*K|Gardenal|Paco|Tramal|Fleet\s+Enema|Carbogel|Neutralins(?:\s+\d+L)?|Descarpack|Vicryl|Dupaco|Ambu)\s*\)/gi,
+      /\s*\(\s*(Clenil(?:\s+[A-Za-zÀ-ÿ0-9]+)*|Dramin(?:\s+B6(?:\s+DL)?)?|Alenia|Atrovent|Prolopa(?:\s+(?:HBS|BD))?|Narcan|Tridil|Nipride|Noripurum(?:\s+EV)?|Fenergan|Sustrate|Entresto\s*\d*\s*mg|Minilax|Surfic|AAS|KCl|DIU|Benzetacil|Otociriax|Bactrim|Buscopan(?:\s+(?:Composto|Simples))?|Imosec|Slow\s*K|Gardenal|Paco|Tramal|Torgena|Fleet\s+Enema|Carbogel|Neutralins(?:\s+\d+L)?|Descarpack|Vicryl|Dupaco|Ambu)\s*\)/gi,
       ''
     )
     // Remove prefixos comerciais antes de parênteses com o princípio ativo
@@ -396,6 +396,7 @@ const BRAZILIAN_BRAND_RULES: BrandRule[] = [
   { match: (d) => d.includes('cefalexina'), brands: 'Keflex, Cefalexin, Cefagel' },
   { match: (d) => d.includes('cefazolina'), brands: 'Kefazol, Cezolin, Fazolon' },
   { match: (d) => d.includes('cefepima'), brands: 'Maxcef, Cefepim, Cemax' },
+  { match: (d) => d.includes('ceftazidima') && d.includes('avibactam'), brands: 'Torgena, Zavicefta' },
   { match: (d) => d.includes('ceftriaxona'), brands: 'Rocefin, Triaxton, Keftron' },
   { match: (d) => d.includes('ciprofloxacino'), brands: 'Cipro, Proflox, Quinoflox' },
   { match: (d) => d.includes('claritromicina'), brands: 'Klaricid, Clarix, Claritrol' },
@@ -522,6 +523,7 @@ const BRAZILIAN_BRAND_RULES: BrandRule[] = [
   { match: (d) => d.includes('hidroxido de aluminio'), brands: 'Pepsamar, Aldrox, Mylanta' },
   { match: (d) => d.includes('ibuprofeno'), brands: 'Alivium, Advil, Buscofem' },
   { match: (d) => d.includes('imunoglobulina humana anti-d'), brands: 'Rhophylac, Matergam, Partogama' },
+  { match: (d) => d.includes('imunoglobulina humana'), brands: 'Octagam, Privigen, Kiovig' },
   { match: (d) => d.includes('insulina glargina'), brands: 'Lantus, Basaglar, Toujeo' },
   { match: (d) => d.includes('insulina') && d.includes('asparte'), brands: 'NovoRapid, Fiasp' },
   { match: (d) => d.includes('insulina') && d.includes('nph'), brands: 'Humulin N, Novolin N' },

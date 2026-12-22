@@ -488,6 +488,10 @@ const MAX_DAILY_DOSE_RULES: MaxDailyDoseRule[] = [
     dose: '4 g ao dia (Adulto) ou 100 mg/kg ao dia (Pediátrico, máximo 4 g)',
   },
   {
+    match: /\bceftazidima\b.*\bavibactam\b/i,
+    dose: '2 g de Ceftazidima + 500 mg de Avibactam a cada 8 horas (ajustar na insuficiência renal)',
+  },
+  {
     match: /\bcefepima\b/i,
     dose: '6 g ao dia (2 g a cada 8 horas)',
   },
@@ -886,6 +890,10 @@ const MAX_DAILY_DOSE_RULES: MaxDailyDoseRule[] = [
   {
     match: /\bimunoglobulina\s+humana\s+anti-d\b/i,
     dose: '300 mcg (1.500 UI) por aplicação intramuscular (dose adicional se hemorragia volumosa)',
+  },
+  {
+    match: /\bimunoglobulina\s+humana\b/i,
+    dose: 'Individualizada conforme peso corporal e indicação clínica (geralmente 0,4 g/kg a 2 g/kg por ciclo)',
   },
   {
     match: /\balbumina\s+humana\b/i,

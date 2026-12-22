@@ -429,12 +429,18 @@ function inferRoute(rawUpper: string, form: string, isMaterial: boolean): string
   if (rawUpper.includes('INJETÁVEL IM')) return 'Uso Intramuscular';
   if (
     rawUpper.includes('INJETÁVEL EV') ||
+    rawUpper.includes('INTRAVENOS') ||
     rawUpper.includes('INFUSÃO') ||
     rawUpper.includes('SISTEMA FECHADO') ||
     rawUpper.includes('BOLSA')
   )
     return 'Uso Endovenoso';
-  if (rawUpper.includes('INSULINA') || rawUpper.includes('ENOXAPARINA'))
+  if (
+    rawUpper.includes('INSULINA') ||
+    rawUpper.includes('ENOXAPARINA') ||
+    rawUpper.includes('SUBCUTÂNE') ||
+    rawUpper.includes('SUBCUTANE')
+  )
     return 'Uso Subcutâneo';
   if (form.includes('Injetável') || form.includes('Ampola') || form.includes('Frasco-Ampola'))
     return 'Uso Endovenoso / Intramuscular';
@@ -827,6 +833,8 @@ function inferTherapeuticClass(
     return 'Hormônio Tireoidiano';
   if (cleanDcbLower.includes('clorexidina') || cleanDcbLower.includes('agua boricada'))
     return 'Antisséptico Hospitalar';
+  if (cleanDcbLower.includes('imunoglobulina'))
+    return 'Imunoglobulina / Imunomodulador';
   if (cleanDcbLower.includes('fórmula nutricional') || cleanDcbLower.includes('formula nutricional') || cleanDcbLower.includes('fórmula infantil'))
     return 'Nutrição Infantil';
   return 'Medicamento Hospitalar';

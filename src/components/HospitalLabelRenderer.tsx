@@ -189,6 +189,8 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
       ? 'bin_preto'
       : config.binColorTheme || 'clinical_auto');
 
+  const isHospitalMaterialItem =
+    medication.itemType === 'Material Hospitalar';
   const isBlueMaterialBin =
     effectiveBinTheme === 'cesto_azul' || templateSpec.category === 'bin_azul';
   const isBlackMaterialBin =
@@ -251,10 +253,10 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
     if (!config.showColorHeaderStripe) {
       return 'bg-slate-900 text-white border-b border-black';
     }
-    if (isBlueMaterialBin) {
+    if (isBlueMaterialBin && isHospitalMaterialItem) {
       return 'bg-[#1D4ED8] text-white border-b border-[#1E3A8A]';
     }
-    if (isBlackMaterialBin) {
+    if (isBlackMaterialBin && isHospitalMaterialItem) {
       return 'bg-[#090D16] text-white border-b border-black';
     }
     if (medication.isHighAlert) {
@@ -282,14 +284,14 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
   };
 
   const borderClass = config.showBorderCutlines
-    ? isBlueMaterialBin
+    ? isBlueMaterialBin && isHospitalMaterialItem
       ? 'border-[1.5px] border-dashed border-[#1D4ED8] print:border-[#1D4ED8]'
-      : isBlackMaterialBin
+      : isBlackMaterialBin && isHospitalMaterialItem
       ? 'border-[1.5px] border-dashed border-[#090D16] print:border-[#090D16]'
       : 'border-[1.5px] border-dashed border-slate-500 print:border-slate-700'
-    : isBlueMaterialBin
+    : isBlueMaterialBin && isHospitalMaterialItem
     ? 'border-[1.5px] border-[#1D4ED8] print:border-[#1D4ED8]'
-    : isBlackMaterialBin
+    : isBlackMaterialBin && isHospitalMaterialItem
     ? 'border-[1.5px] border-[#090D16] print:border-[#090D16]'
     : 'border-[1.5px] border-slate-800';
 
@@ -685,7 +687,10 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
       activeTemplateId
     );
     const palette =
-      isBlueMaterialBin && !medication.isHighAlert && effectiveScheme === 'auto'
+      isBlueMaterialBin &&
+      isHospitalMaterialItem &&
+      !medication.isHighAlert &&
+      effectiveScheme === 'auto'
         ? {
             ...basePalette,
             headerBgHex: '#1D4ED8',
@@ -695,6 +700,7 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
             badgeTextHex: '#1E3A8A',
           }
         : isBlackMaterialBin &&
+          isHospitalMaterialItem &&
           !medication.isHighAlert &&
           effectiveScheme === 'auto'
         ? {
@@ -709,12 +715,16 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
 
     const isTallerBin = heightMm >= 24;
 
-    const isHospitalMaterialItem =
-      medication.itemType === 'Material Hospitalar';
-    const isMaterialBinBanner =
-      isBlueMaterialBin ||
-      isBlackMaterialBin ||
-      isHospitalMaterialItem;
+    const isMaterialBinBanner = isHospitalMaterialItem;
+
+    const normalizedBinDcb = cleanDcb
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+    const normalizedBinRoute = (fullRoute || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
 
     const isOralRehydrationSaltsBin =
       !isMaterialBinBanner &&
@@ -726,6 +736,46 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
       !isMaterialBinBanner &&
       /\bsorbitol\b/i.test(cleanDcb) &&
       /\blaurilsulfato\b/i.test(cleanDcb);
+
+    const binRouteTag = (() => {
+      if (isMaterialBinBanner) return null;
+      const isCeftriaxona = normalizedBinDcb.includes('ceftriaxona');
+      const isHeparina = normalizedBinDcb.includes('heparina');
+      if (isCeftriaxona) {
+        if (
+          normalizedBinRoute.includes('intramuscular') &&
+          !normalizedBinRoute.includes('endovenos')
+        ) {
+          return { banner: 'IM', code: 'USO INTRAMUSCULAR', dose: 'IM' };
+        }
+        if (
+          normalizedBinRoute.includes('endovenos') &&
+          !normalizedBinRoute.includes('intramuscular')
+        ) {
+          return { banner: 'EV', code: 'USO ENDOVENOSO', dose: 'EV' };
+        }
+      }
+      if (isHeparina) {
+        if (normalizedBinRoute.includes('subcutane')) {
+          return {
+            banner: 'SUBCUTÂNEA (SC)',
+            code: 'USO SUBCUTÂNEO',
+            dose: 'SC',
+          };
+        }
+        if (
+          normalizedBinRoute.includes('endovenos') ||
+          normalizedBinRoute.includes('intravenos')
+        ) {
+          return {
+            banner: 'ENDOVENOSA (EV)',
+            code: 'USO ENDOVENOSO',
+            dose: 'EV',
+          };
+        }
+      }
+      return null;
+    })();
 
     const binFormattedDose = isOralRehydrationSaltsBin ? '' : formattedDose;
     const hasSecondLine = Boolean(binFormattedDose);
@@ -1249,14 +1299,25 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
                 <MavHighAlertSignIcon className="w-[10mm] h-[10mm]" />
               </div>
             )}
-            {(trimmedCode || isControlledMedication) && (
+            {(trimmedCode || isControlledMedication || binRouteTag) && (
               <div
                 className={`relative z-10 w-full flex flex-wrap items-center gap-1 text-left ${codeLineTextClass} font-mono font-extrabold text-slate-900 leading-none mb-[1.5px]`}
               >
                 {trimmedCode && (
                   <span className="whitespace-nowrap">Código: {trimmedCode}</span>
                 )}
-                {trimmedCode && isControlledMedication && (
+                {trimmedCode && (binRouteTag || isControlledMedication) && (
+                  <span className="whitespace-nowrap">·</span>
+                )}
+                {binRouteTag && (
+                  <span
+                    style={{ color: palette.badgeTextHex }}
+                    className="font-sans font-black tracking-tight uppercase leading-none whitespace-nowrap"
+                  >
+                    {binRouteTag.code}
+                  </span>
+                )}
+                {binRouteTag && isControlledMedication && (
                   <span className="whitespace-nowrap">·</span>
                 )}
                 {isControlledMedication && (
