@@ -245,7 +245,12 @@ function isHighAlertMedication(rawUpper: string, cleanDcbLower: string): boolean
   if (cleanDcbLower.includes('ocitocina') || cleanDcbLower.includes('misoprostol')) {
     return true;
   }
-  if (cleanDcbLower.includes('glicose 50%') || rawUpper.includes('GLICOSE 50%')) {
+  if (
+    cleanDcbLower.includes('glicose 50%') ||
+    rawUpper.includes('GLICOSE 50%') ||
+    cleanDcbLower.includes('glicose 25%') ||
+    rawUpper.includes('GLICOSE 25%')
+  ) {
     return true;
   }
   const normUpper = rawUpper.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -268,7 +273,9 @@ function isHighAlertMedication(rawUpper: string, cleanDcbLower: string): boolean
     cleanDcbLower.includes('hidroxido ferrico') ||
     cleanDcbLower.includes('oxido ferrico') ||
     cleanDcbLower.includes('aminofilina') ||
-    (cleanDcbLower.includes('furosemida') && isInjectable)
+    (cleanDcbLower.includes('furosemida') && isInjectable) ||
+    (cleanDcbLower.includes('clonidina') && isInjectable) ||
+    (cleanDcbLower.includes('prometazina') && isInjectable)
   ) {
     return true;
   }
@@ -362,6 +369,11 @@ function inferPharmaceuticalForm(rawUpper: string, unit: string, isMaterial: boo
     return 'Seringa Preenchida Injetável';
   if (rawUpper.includes('PÓ LIOFILIZADO') || rawUpper.includes('PÓ PARA SOLUÇÃO INJETÁVEL'))
     return 'Pó para Solução Injetável (Frasco-Ampola)';
+  if (
+    rawUpper.includes('SOLUÇÃO INJETÁVEL') &&
+    rawUpper.includes('SISTEMA FECHADO')
+  )
+    return 'Solução Injetável (Sistema Fechado)';
   if (
     rawUpper.includes('SISTEMA FECHADO') ||
     rawUpper.includes('BOLSA/FRASCO') ||

@@ -729,6 +729,10 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
     const isOralRehydrationSaltsBin =
       !isMaterialBinBanner &&
       /\bsais\s+para\s+reidrata[cç][aã]o\s+oral\b/i.test(cleanDcb);
+    const isNevrixBin =
+      !isMaterialBinBanner &&
+      /\btiamina\b/.test(normalizedBinDcb) &&
+      /\bcianocobalamina\b/.test(normalizedBinDcb);
     const isSaccharomycesBin =
       !isMaterialBinBanner &&
       /\bsaccharomyces\s+boull?ardii\b/i.test(cleanDcb);
@@ -777,11 +781,14 @@ export const HospitalLabelRenderer: React.FC<HospitalLabelRendererProps> =
       return null;
     })();
 
-    const binFormattedDose = isOralRehydrationSaltsBin ? '' : formattedDose;
+    const binFormattedDose =
+      isOralRehydrationSaltsBin || isNevrixBin ? '' : formattedDose;
     const hasSecondLine = Boolean(binFormattedDose);
 
     const binDisplayName = isOralRehydrationSaltsBin
       ? 'Sais para Reidratação Oral'
+      : isNevrixBin
+      ? 'Nevrix'
       : !isHospitalMaterialItem
       ? stripPharmaceuticalSaltsForBin(cleanDcb)
       : cleanDcb;

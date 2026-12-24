@@ -283,7 +283,7 @@ export default function App() {
   const [isMergeDropdownOpen, setIsMergeDropdownOpen] = useState<boolean>(false);
   const mergeBoxRef = useRef<HTMLDivElement | null>(null);
   const [appVersion, setAppVersion] = useState<string>(
-    typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.0.13'
+    typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.0.14'
   );
   const [desktopUpdateState, setDesktopUpdateState] = useState<{
     status:
